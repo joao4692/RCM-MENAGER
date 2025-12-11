@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>WhatsApp Flow Builder - Painel</title>
+  <style>
+    *{box-sizing:border-box;}
+    body{
+      margin:0;
+      font-family:Arial, Helvetica, sans-serif;
+      background:#f3f5f9;
+      color:#333;
+      height:100vh;
+      display:flex;
+      flex-direction:column;
+    }
+    .topbar{
+      height:56px;
+      background:#1e88e5;
+      color:#fff;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      padding:0 16px;
+      box-shadow:0 2px 4px rgba(0,0,0,.15);
+    }
+    .topbar-title{
+      font-weight:bold;
+      letter-spacing:.5px;
+    }
+    .topbar-right{
+      font-size:12px;
+      opacity:.9;
+    }
+    .layout{
+      flex:1;
+      display:flex;
+      overflow:hidden;
+    }
+    .col{
+      padding:10px;
+      overflow:auto;
+    }
+    .col-left{
+      width:260px;
+      border-right:1px solid #ddd;
+      background:#fafafa;
+    }
+    .col-center{
+      flex:1;
+      position:relative;
+      overflow:auto;
+    }
+    .col-right{
+      width:280px;
+      border-left:1px solid #ddd;
+      background:#ffffff;
+    }
+
+    h2,h3{
+      margin:0 0 8px 0;
+      font-size:16px;
+    }
+    .section{
+      margin-bottom:16px;
+      padding-bottom:10px;
+      border-bottom:1px dashed #e0e0e0;
+    }
+    label{
+      font-size:12px;
+      display:block;
+      margin-bottom:4px;
+      color:#555;
+    }
+    input, textarea, select{
+      width:100%;
+      padding:6px 8px;
+      font-size:13px;
+      margin-bottom:8px;
+      border-radius:4px;
+      border:1px solid #ccc;
+    }
+    textarea{resize:vertical;min-height:60px;}
+
+    button{
+      border:none;
+      border-radius:4px;
+      padding:6px 10px;
+      font-size:13px;
+      cursor:pointer;
+    }
+    .btn-primary{
+      background:#1e88e5;
+      color:#fff;
+    }
+    .btn-secondary{
+      background:#eee;
+      color:#333;
+    }
+    .btn-danger{
+      background:#e53935;
+      color:#fff;
+    }
+    .btn-block{
+      width:100%;
+      margin-top:4px;
+    }
+    .btn-sm{font-size:12px;padding:4px 8px;}
+
+    .chip{
+      display:inline-block;
+      padding:2px 8px;
+      border-radius:12px;
+      font-size:11px;
+      background:#e3f2fd;
+      color:#1565c0;
+      margin-right:4px;
+    }
+
+    /* Lista de fluxos */
+    .fluxos-list{
+      max-height:180px;
+      overflow:auto;
+      border:1px solid #ddd;
+      border-radius:4px;
+      background:#fff;
+      padding:4px;
+    }
+    .fluxo-item{
+      padding:4px 6px;
+      border-radius:4px;
+      font-size:13px;
+      margin-bottom:2px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      cursor:pointer;
+    }
+    .fluxo-item:hover{
+      background:#e3f2fd;
+    }
+    .fluxo-item.active{
+      background:#1e88e5;
+      color:#fff;
+    }
+
+    /* Canvas / cards */
+    .canvas-container{
+      position:relative;
+      width:2000px;
+      height:2000px;
+      background-image:linear-gradient(to right, #eee 1px, transparent 1px),
+                       linear-gradient(to bottom, #eee 1px, transparent 1px);
+      background-size:20px 20px;
+    }
+    .canvas-scroll{
+      width:100%;
+      height:100%;
+      overflow:auto;
+      position:relative;
+    }
+    .connections-svg{
+      position:absolute;
+      top:0;
+      left:0;
+      width:2000px;
+      height:2000px;
+      pointer-events:auto; /* permite clicar nas linhas */
+    }
+    .connections-svg path{
+      pointer-events:stroke;
+    }
+    .card-node{
+      position:absolute;
+      width:200px;
+      padding:8px;
+      border-radius:8px;
+      box-shadow:0 2px 4px rgba(0,0,0,0.2);
+      background:#ffffff;
+      cursor:move;
+      border:2px solid transparent;
+      transition:border-color .15s, box-shadow .15s, transform .1s;
+      font-size:12px;
+    }
+    .card-node.selected{
+      border-color:#1e88e5;
+      box-shadow:0 0 0 2px rgba(30,136,229,.25);
+      transform:translateY(-1px);
+    }
+    .card-header{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      margin-bottom:4px;
+    }
+    .card-title{
+      font-size:12px;
+      font-weight:bold;
+      text-transform:uppercase;
+    }
+    .card-badge{
+      font-size:10px;
+      padding:2px 6px;
+      border-radius:10px;
+      background:#e0e0e0;
+    }
+    .card-body{
+      font-size:12px;
+      max-height:80px;
+      overflow:hidden;
+      text-overflow:ellipsis;
+      white-space:pre-wrap;
+    }
+    .card-footer{
+      margin-top:4px;
+      display:flex;
+      justify-content:flex-end;
+      gap:4px;
+      flex-wrap:wrap;
+    }
+    .card-node.text{background:#e3f2fd;}
+    .card-node.condition{background:#fff8e1;}
+    .card-node.delay{background:#fce4ec;}
+    .card-node.link{background:#e8f5e9;}
+    .card-node.variable{background:#fffde7;}
+
+    /* Modo conexão */
+    .canvas-connecting .card-node{
+      cursor:crosshair;
+    }
+
+    /* Widget buttons */
+    .widget-btn{
+      display:block;
+      width:100%;
+      margin-bottom:4px;
+      text-align:left;
+      padding:6px 8px;
+      border-radius:4px;
+      background:#e3f2fd;
+      cursor:pointer;
+      font-size:13px;
+    }
+    .widget-btn span{
+      font-size:11px;
+      opacity:.7;
+      display:block;
+    }
+
+    /* QR / status */
+    #qrcode{
+      text-align:center;
+      padding:6px 0;
+    }
+    .status-label{
+      font-size:12px;
+      margin-top:4px;
+    }
+    .status-dot{
+      width:8px;
+      height:8px;
+      border-radius:50%;
+      display:inline-block;
+      margin-right:4px;
+      background:#9e9e9e;
+    }
+    .status-dot.ready{background:#43a047;}
+    .status-dot.qr{background:#fb8c00;}
+    .status-dot.disconnected{background:#e53935;}
+
+    /* Toast */
+    .toast{
+      position:fixed;
+      bottom:16px;
+      right:16px;
+      background:#323232;
+      color:#fff;
+      padding:8px 12px;
+      border-radius:4px;
+      font-size:13px;
+      box-shadow:0 2px 6px rgba(0,0,0,.3);
+      opacity:0;
+      transform:translateY(10px);
+      pointer-events:none;
+      transition:all .2s;
+      z-index:9999;
+    }
+    .toast.show{
+      opacity:1;
+      transform:translateY(0);
+    }
+    .toast.success{background:#2e7d32;}
+    .toast.error{background:#c62828;}
+    .toast.info{background:#1565c0;}
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-title">WhatsApp Flow Builder</div>
+  <div class="topbar-right">
+    Front conectado em: /chatbot/salvar · /listar · /carregar · /iniciar-fluxo · /pausar-fluxo · /qr-code-sse/:numero
+  </div>
+</div>
+
+<div class="layout">
+  <!-- COL ESQUERDA -->
+  <div class="col col-left">
+    <div class="section">
+      <h3>Configuração</h3>
+      <label>Número WhatsApp</label>
+      <input type="text" id="numeroInput" placeholder="Ex: 5581987654321"/>
+      <label>Nome do fluxo</label>
+      <input type="text" id="nomeFluxoInput" placeholder="Ex: fluxo-bem-vindo"/>
+      <button class="btn-primary btn-block" id="btnCarregarFluxos">Listar fluxos do número</button>
+      <button class="btn-secondary btn-block" id="btnCarregarExemplo">Carregar fluxo de exemplo</button>
+    </div>
+
+    <div class="section">
+      <h3>Fluxos salvos</h3>
+      <div class="fluxos-list" id="fluxosList"></div>
+      <small style="font-size:11px;color:#777;">Clique em um fluxo para carregar no editor.</small>
+    </div>
+
+    <div class="section">
+      <h3>Blocos</h3>
+      <button class="widget-btn" data-type="text">
+        Texto
+        <span>Mensagem simples.</span>
+      </button>
+      <button class="widget-btn" data-type="condition">
+        Condição
+        <span>Desvia o fluxo conforme resposta.</span>
+      </button>
+      <button class="widget-btn" data-type="delay">
+        Delay
+        <span>Aguarde alguns segundos.</span>
+      </button>
+      <button class="widget-btn" data-type="link">
+        Link
+        <span>Enviar URL ou referência.</span>
+      </button>
+      <button class="widget-btn" data-type="variable">
+        Variável
+        <span>Pergunta e guarda em //nome//.</span>
+      </button>
+    </div>
+
+    <div class="section">
+      <h3>Ações</h3>
+      <button class="btn-primary btn-block" id="btnSalvar">Salvar fluxo</button>
+      <button class="btn-secondary btn-block" id="btnIniciar">Iniciar fluxo</button>
+      <button class="btn-secondary btn-block" id="btnPausar">Pausar fluxo</button>
+      <button class="btn-secondary btn-block" id="btnDeleteConnections">Excluir conexões</button>
+      <button class="btn-danger btn-block" id="btnClearCanvas">Limpar tela</button>
+      <small id="deleteModeHint" style="font-size:11px;color:#c62828;display:none;">
+        Modo excluir conexões: clique na linha para apagar.
+      </small>
+    </div>
+  </div>
+
+  <!-- COL CENTRO -->
+  <div class="col col-center">
+    <h3>Editor visual</h3>
+    <small style="font-size:11px;color:#777;">
+      Clique em "Conectar" em um bloco e depois clique no bloco de destino para criar a linha.<br/>
+      Fluxo de exemplo: menu 1-Natal / 2-Recife / 3-Maceió com condições em cascata.
+    </small>
+    <div class="canvas-scroll">
+      <svg class="connections-svg" id="connectionsSvg"></svg>
+      <div class="canvas-container" id="canvas"></div>
+    </div>
+  </div>
+
+  <!-- COL DIREITA -->
+  <div class="col col-right">
+    <div class="section">
+      <h3>WhatsApp</h3>
+      <div id="statusZap" class="status-label">
+        <span class="status-dot" id="statusDot"></span>
+        <span id="statusText">Desconectado</span>
+      </div>
+      <div id="qrcode"></div>
+      <button class="btn-secondary btn-block" id="btnGerarQR">Gerar/Atualizar QR</button>
+    </div>
+
+    <div class="section">
+      <h3>Bloco selecionado</h3>
+      <div id="noSelection" style="font-size:12px;color:#777;">
+        Nenhum bloco selecionado. Clique em um bloco no canvas.
+      </div>
+      <div id="cardProps" style="display:none;">
+        <div class="chip" id="propsIdChip"></div>
+        <div class="chip" id="propsTipoChip"></div>
+
+        <label>Mensagem / Conteúdo</label>
+        <textarea id="propsMessage"></textarea>
+
+        <div id="propsConditionGroup" style="display:none;">
+          <label>Valor para VERDADEIRO (expr)</label>
+          <input type="text" id="propsExpr" placeholder='Ex: 1'/>
+          <small style="font-size:11px;color:#777;">
+            Se resposta == expr → segue conexão VERDE (Verdadeiro).<br/>
+            Caso contrário → segue conexão VERMELHA (Falso).
+          </small>
+        </div>
+
+        <div id="propsDelayGroup" style="display:none;">
+          <label>Delay (segundos)</label>
+          <input type="number" id="propsDelay" min="1" value="5"/>
+        </div>
+
+        <div id="propsVarGroup" style="display:none;">
+          <label>Nome da variável</label>
+          <input type="text" id="propsVarName" placeholder='Ex: nome'/>
+          <small style="font-size:11px;color:#777;">
+            O backend pode guardar a resposta em //nome// e usar em mensagens seguintes.
+          </small>
+        </div>
+
+        <label>
+          <input type="checkbox" id="propsStart"/> Bloco inicial
+        </label>
+
+        <button class="btn-primary btn-block btn-sm" id="btnAplicarProps">Aplicar alterações</button>
+        <button class="btn-danger btn-block btn-sm" id="btnRemoverCard">Remover bloco</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+  // ---------- CONFIG ----------
+  const API_BASE = ''; // se backend estiver na mesma origem, deixa vazio
+
+  // ---------- TOAST ----------
+  const Toast = (() => {
+    const el = document.getElementById('toast');
+    let timer = null;
+
+    function show(message, type='info', delay=2500){
+      el.textContent = message;
+      el.className = 'toast show ' + type;
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        el.className = 'toast';
+      }, delay);
+    }
+
+    return { show };
+  })();
+
+  // ---------- ESTADO GLOBAL ----------
+  const State = {
+    numero: '',
+    nomeFluxo: '',
+    cards: [],       // {id,type,message,x,y,start,expr,delaySeconds,varName}
+    connections: [], // {from,to,kind} kind: 'next' | 'true' | 'false'
+    selectedId: null,
+    startId: null
+  };
+
+  let cardIdCounter = 1;
+
+  // ---------- CANVAS / CARDS ----------
+  const canvasEl = document.getElementById('canvas');
+  const svgEl = document.getElementById('connectionsSvg');
+
+  // conexão (sem preview, modo simples)
+  let connectFromId = null;
+  let connectKind = 'next';
+
+  // modo apagar conexão
+  let isDeletingConnection = false;
+  const deleteModeHint = document.getElementById('deleteModeHint');
+
+  function createCardElement(card){
+    const el = document.createElement('div');
+    el.className = 'card-node ' + card.type;
+    el.dataset.id = card.id;
+    el.style.left = (card.x || 60) + 'px';
+    el.style.top = (card.y || 60) + 'px';
+
+    let footerButtons = '';
+    if (card.type === 'condition') {
+      footerButtons = `
+        <button class="btn-secondary btn-sm btn-connect" data-kind="true">Conectar (V)</button>
+        <button class="btn-secondary btn-sm btn-connect" data-kind="false">Conectar (F)</button>
+      `;
+    } else {
+      footerButtons = `<button class="btn-secondary btn-sm btn-connect" data-kind="next">Conectar</button>`;
+    }
+
+    el.innerHTML = `
+      <div class="card-header">
+        <div class="card-title">${card.type.toUpperCase()}</div>
+        <div>${card.start ? '<span class="card-badge">INÍCIO</span>' : ''}</div>
+      </div>
+      <div class="card-body">${(card.message || '').substring(0,120)}</div>
+      <div class="card-footer">
+        ${footerButtons}
+      </div>
+    `;
+
+    // Clique no card:
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const id = card.id;
+      // Se estamos em modo conectar, criar ligação
+      if (connectFromId && connectFromId !== id){
+        State.connections.push({ from: connectFromId, to: id, kind: connectKind });
+        Toast.show('Conexão criada', 'success', 1500);
+        connectFromId = null;
+        connectKind = 'next';
+        canvasEl.classList.remove('canvas-connecting');
+        drawConnections();
+      } else {
+        // Selecionar card
+        selectCard(id);
+      }
+    });
+
+    // Botão "Conectar"
+    el.querySelectorAll('.btn-connect').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const kind = btn.getAttribute('data-kind') || 'next';
+        connectFromId = card.id;
+        connectKind = kind;
+        canvasEl.classList.add('canvas-connecting');
+        Toast.show('Agora clique no bloco de DESTINO para conectar', 'info', 2500);
+      });
+    });
+
+    // Drag
+    let dragging = false;
+    let offsetX = 0, offsetY = 0;
+
+    el.addEventListener('mousedown', (e) => {
+      if (e.target.tagName === 'BUTTON') return;
+      dragging = true;
+      offsetX = e.offsetX;
+      offsetY = e.offsetY;
+      document.addEventListener('mousemove', onMove);
+      document.addEventListener('mouseup', onUp);
+    });
+
+    function onMove(ev){
+      if (!dragging) return;
+      const rect = canvasEl.getBoundingClientRect();
+      const x = ev.clientX - rect.left - offsetX;
+      const y = ev.clientY - rect.top - offsetY;
+      el.style.left = x + 'px';
+      el.style.top = y + 'px';
+      const c = State.cards.find(c => c.id === card.id);
+      if (c){
+        c.x = x;
+        c.y = y;
+      }
+      drawConnections();
+    }
+
+    function onUp(){
+      dragging = false;
+      document.removeEventListener('mousemove', onMove);
+      document.removeEventListener('mouseup', onUp);
+    }
+
+    return el;
+  }
+
+  function renderCards(){
+    canvasEl.innerHTML = '';
+    State.cards.forEach(card => {
+      const el = createCardElement(card);
+      if (card.id === State.selectedId){
+        el.classList.add('selected');
+      }
+      canvasEl.appendChild(el);
+    });
+    drawConnections();
+  }
+
+  // desenhar conexões com setas
+  function drawConnections(){
+    svgEl.innerHTML = '';
+
+    const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+    const marker = document.createElementNS('http://www.w3.org/2000/svg', 'marker');
+    marker.setAttribute('id', 'arrowhead');
+    marker.setAttribute('markerWidth', '10');
+    marker.setAttribute('markerHeight', '7');
+    marker.setAttribute('refX', '9');
+    marker.setAttribute('refY', '3.5');
+    marker.setAttribute('orient', 'auto');
+    const arrowPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    arrowPath.setAttribute('d', 'M0,0 L0,7 L9,3.5 z');
+    arrowPath.setAttribute('fill', '#1e88e5');
+    marker.appendChild(arrowPath);
+    defs.appendChild(marker);
+    svgEl.appendChild(defs);
+
+    State.connections.forEach((conn, index) => {
+      const fromEl = canvasEl.querySelector('[data-id="'+conn.from+'"]');
+      const toEl   = canvasEl.querySelector('[data-id="'+conn.to+'"]');
+      if (!fromEl || !toEl) return;
+
+      const x1 = fromEl.offsetLeft + fromEl.offsetWidth;
+      const y1 = fromEl.offsetTop + fromEl.offsetHeight/2;
+      const x2 = toEl.offsetLeft;
+      const y2 = toEl.offsetTop + toEl.offsetHeight/2;
+      const mx = x1 + (x2 - x1)/2;
+
+      const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+      path.setAttribute('d', `M ${x1} ${y1} C ${mx} ${y1} ${mx} ${y2} ${x2} ${y2}`);
+
+      let color = '#1e88e5';
+      if (conn.kind === 'true') color = '#2e7d32';
+      if (conn.kind === 'false') color = '#c62828';
+
+      path.setAttribute('stroke', color);
+      path.setAttribute('stroke-width','2.5');
+      path.setAttribute('fill','transparent');
+      path.setAttribute('marker-end','url(#arrowhead)');
+      path.dataset.index = index;
+      path.addEventListener('click', onConnectionClick);
+
+      svgEl.appendChild(path);
+    });
+  }
+
+  function onConnectionClick(e){
+    if (!isDeletingConnection) return;
+    const index = parseInt(e.target.dataset.index, 10);
+    if (isNaN(index)) return;
+    State.connections.splice(index, 1);
+    drawConnections();
+  }
+
+  // ---------- SELEÇÃO / PROPRIEDADES ----------
+  const noSelectionEl = document.getElementById('noSelection');
+  const cardPropsEl = document.getElementById('cardProps');
+  const propsIdChip = document.getElementById('propsIdChip');
+  const propsTipoChip = document.getElementById('propsTipoChip');
+  const propsMessage = document.getElementById('propsMessage');
+  const propsExpr = document.getElementById('propsExpr');
+  const propsDelay = document.getElementById('propsDelay');
+  const propsStart = document.getElementById('propsStart');
+  const propsConditionGroup = document.getElementById('propsConditionGroup');
+  const propsDelayGroup = document.getElementById('propsDelayGroup');
+  const propsVarGroup = document.getElementById('propsVarGroup');
+  const propsVarName = document.getElementById('propsVarName');
+
+  function selectCard(id){
+    State.selectedId = id;
+    renderCards();
+    updatePropsPanel();
+  }
+
+  function clearSelection(){
+    State.selectedId = null;
+    renderCards();
+    updatePropsPanel();
+  }
+
+  function updatePropsPanel(){
+    const card = State.cards.find(c => c.id === State.selectedId);
+    if (!card){
+      noSelectionEl.style.display = 'block';
+      cardPropsEl.style.display = 'none';
+      return;
+    }
+    noSelectionEl.style.display = 'none';
+    cardPropsEl.style.display = 'block';
+
+    propsIdChip.textContent = 'ID: ' + card.id;
+    propsTipoChip.textContent = 'Tipo: ' + card.type;
+
+    propsMessage.value = card.message || '';
+    propsExpr.value = card.expr || '';
+    propsDelay.value = card.delaySeconds || 5;
+    propsStart.checked = !!card.start;
+    propsVarName.value = card.varName || '';
+
+    propsConditionGroup.style.display = (card.type === 'condition') ? 'block' : 'none';
+    propsDelayGroup.style.display = (card.type === 'delay') ? 'block' : 'none';
+    propsVarGroup.style.display = (card.type === 'variable') ? 'block' : 'none';
+  }
+
+  document.getElementById('btnAplicarProps').addEventListener('click', () => {
+    const card = State.cards.find(c => c.id === State.selectedId);
+    if (!card) return;
+
+    card.message = propsMessage.value;
+    if (card.type === 'condition'){
+      card.expr = propsExpr.value;
+    }
+    if (card.type === 'delay'){
+      card.delaySeconds = parseInt(propsDelay.value || '5',10);
+    }
+    if (card.type === 'variable'){
+      card.varName = propsVarName.value.trim() || null;
+    }
+
+    if (propsStart.checked){
+      State.cards.forEach(c => c.start = false);
+      card.start = true;
+      State.startId = card.id;
+    }else if (card.start){
+      card.start = false;
+      State.startId = null;
+    }
+
+    Toast.show('Bloco atualizado', 'success', 1500);
+    renderCards();
+    updatePropsPanel();
+  });
+
+  document.getElementById('btnRemoverCard').addEventListener('click', () => {
+    const id = State.selectedId;
+    if (!id) return;
+    State.cards = State.cards.filter(c => c.id !== id);
+    State.connections = State.connections.filter(c => c.from !== id && c.to !== id);
+    if (State.startId === id) State.startId = null;
+    Toast.show('Bloco removido', 'info', 1500);
+    State.selectedId = null;
+    renderCards();
+    updatePropsPanel();
+  });
+
+  canvasEl.addEventListener('click', (e) => {
+    if (!e.target.closest('.card-node')){
+      clearSelection();
+    }
+  });
+
+  // ---------- WIDGETS: CRIAR BLOCO ----------
+  document.querySelectorAll('.widget-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const type = btn.getAttribute('data-type');
+      addCard(type);
+    });
+  });
+
+  function addCard(type){
+    const id = cardIdCounter++;
+    const x = 80 + (State.cards.length * 30);
+    const y = 80 + (State.cards.length * 20);
+
+    let defaultMsg = '';
+    if (type === 'text') defaultMsg = 'Mensagem de texto';
+    if (type === 'condition') defaultMsg = 'Condicional: ajuste expr e conexões V/F.';
+    if (type === 'delay') defaultMsg = 'Delay de alguns segundos.';
+    if (type === 'link') defaultMsg = 'https://seu-link-aqui';
+    if (type === 'variable') defaultMsg = 'Digite seu nome:';
+
+    const card = {
+      id,
+      type,
+      message: defaultMsg,
+      x,
+      y,
+      start: State.cards.length === 0,
+      expr: '',
+      delaySeconds: 5,
+      varName: null
+    };
+    if (card.start) State.startId = id;
+
+    State.cards.push(card);
+    renderCards();
+    selectCard(id);
+  }
+
+  // ---------- API / BACKEND ----------
+  async function apiFetch(path, options={}){
+    const res = await fetch(API_BASE + path, {
+      headers: {'Content-Type':'application/json'},
+      ...options
+    });
+    const data = await res.json().catch(()=> ({}));
+    if (!res.ok){
+      throw new Error(data.erro || data.message || 'Erro HTTP');
+    }
+    return data;
+  }
+
+  const numeroInput = document.getElementById('numeroInput');
+  const nomeFluxoInput = document.getElementById('nomeFluxoInput');
+  const fluxosListEl = document.getElementById('fluxosList');
+
+  function syncNumeroNome(){
+    State.numero = numeroInput.value.trim();
+    State.nomeFluxo = nomeFluxoInput.value.trim();
+  }
+
+  // LISTAR fluxos
+  document.getElementById('btnCarregarFluxos').addEventListener('click', async () => {
+    syncNumeroNome();
+    if (!State.numero){
+      Toast.show('Informe o número para listar fluxos', 'error');
+      return;
+    }
+    try{
+      const data = await apiFetch(`/chatbot/listar?numero=${encodeURIComponent(State.numero)}`);
+      renderFluxosList(data.fluxos || []);
+      Toast.show('Fluxos carregados', 'success');
+    }catch(e){
+      Toast.show('Erro ao listar fluxos: ' + e.message, 'error');
+    }
+  });
+
+  function renderFluxosList(fluxos){
+    fluxosListEl.innerHTML = '';
+    fluxos.forEach(nome => {
+      const item = document.createElement('div');
+      item.className = 'fluxo-item' + (nome === State.nomeFluxo ? ' active' : '');
+      const wrapper = document.createElement('div');
+      wrapper.style.display = 'flex';
+      wrapper.style.justifyContent = 'space-between';
+      wrapper.style.width = '100%';
+
+      const span = document.createElement('span');
+      span.textContent = nome;
+
+      const btnOpen = document.createElement('button');
+      btnOpen.textContent = 'Abrir';
+      btnOpen.className = 'btn-secondary btn-sm';
+      btnOpen.addEventListener('click', (e) => {
+        e.stopPropagation();
+        nomeFluxoInput.value = nome;
+        State.nomeFluxo = nome;
+        loadFluxoFromBackend();
+      });
+
+      wrapper.appendChild(span);
+      wrapper.appendChild(btnOpen);
+      item.appendChild(wrapper);
+      fluxosListEl.appendChild(item);
+    });
+  }
+
+  async function loadFluxoFromBackend(){
+    syncNumeroNome();
+    if (!State.numero || !State.nomeFluxo){
+      Toast.show('Informe número e nome do fluxo', 'error');
+      return;
+    }
+    try{
+      const data = await apiFetch(`/chatbot/carregar?numero=${encodeURIComponent(State.numero)}&nomeFluxo=${encodeURIComponent(State.nomeFluxo)}`);
+      const fluxo = data.fluxo || {};
+      const passos = fluxo.passos || {};
+      const inicial = fluxo.inicial || null;
+
+      State.cards = [];
+      State.connections = [];
+      State.selectedId = null;
+      State.startId = inicial;
+
+      Object.keys(passos).forEach(pid => {
+        const p = passos[pid];
+        const idNum = parseInt(p.id,10);
+        State.cards.push({
+          id: idNum,
+          type: p.type,
+          message: p.message || '',
+          x: p.x || 80,
+          y: p.y || 80,
+          start: p.id === inicial,
+          expr: p.expr || '',
+          delaySeconds: p.delaySeconds || 5,
+          varName: p.varName || null
+        });
+        cardIdCounter = Math.max(cardIdCounter, idNum+1);
+      });
+
+      State.connections = [];
+      Object.values(passos).forEach(p => {
+        const idNum = parseInt(p.id,10);
+        if (p.next)      State.connections.push({ from: idNum, to: p.next, kind:'next' });
+        if (p.nextTrue)  State.connections.push({ from: idNum, to: p.nextTrue, kind:'true' });
+        if (p.nextFalse) State.connections.push({ from: idNum, to: p.nextFalse, kind:'false' });
+      });
+
+      renderCards();
+      updatePropsPanel();
+      Toast.show('Fluxo carregado do backend', 'success');
+    }catch(e){
+      Toast.show('Erro ao carregar fluxo: ' + e.message, 'error');
+    }
+  }
+
+  // SALVAR fluxo
+  document.getElementById('btnSalvar').addEventListener('click', async () => {
+    syncNumeroNome();
+    if (!State.numero || !State.nomeFluxo){
+      Toast.show('Informe número e nome do fluxo', 'error');
+      return;
+    }
+    if (!State.cards.length){
+      Toast.show('Crie ao menos um bloco antes de salvar', 'error');
+      return;
+    }
+
+    const inicial = State.cards.find(c => c.start) || State.cards[0];
+
+    const blocos = State.cards.map(c => {
+      const conns = State.connections.filter(conn => conn.from === c.id);
+      const nextConn     = conns.find(conn => conn.kind === 'next');
+      const nextTrueConn = conns.find(conn => conn.kind === 'true');
+      const nextFalseConn= conns.find(conn => conn.kind === 'false');
+
+      return {
+        id: c.id,
+        type: c.type,
+        message: c.message,
+        buttons: [],
+        sections: [],
+        next: nextConn ? nextConn.to : null,
+        start: c.start || false,
+        expr: c.expr || null,
+        nextTrue: nextTrueConn ? nextTrueConn.to : null,
+        nextFalse: nextFalseConn ? nextFalseConn.to : null,
+        varName: c.varName || null,
+        delaySeconds: c.delaySeconds || 5,
+        x: c.x || 80,
+        y: c.y || 80
+      };
+    });
+
+    const payload = {
+      numero: State.numero,
+      nomeFluxo: State.nomeFluxo,
+      blocos,
+      inicial: inicial.id
+    };
+
+    try{
+      const data = await apiFetch('/chatbot/salvar', {
+        method:'POST',
+        body: JSON.stringify(payload)
+      });
+      Toast.show(data.mensagem || 'Fluxo salvo', 'success');
+    }catch(e){
+      Toast.show('Erro ao salvar: ' + e.message, 'error');
+    }
+  });
+
+  // INICIAR fluxo
+  document.getElementById('btnIniciar').addEventListener('click', async () => {
+    syncNumeroNome();
+    if (!State.numero || !State.nomeFluxo){
+      Toast.show('Informe número e nome do fluxo', 'error');
+      return;
+    }
+    try{
+      const data = await apiFetch('/chatbot/iniciar-fluxo', {
+        method:'POST',
+        body: JSON.stringify({ numero: State.numero, nomeFluxo: State.nomeFluxo })
+      });
+      Toast.show(data.mensagem || 'Fluxo iniciado', 'success');
+      startQrSse();
+    }catch(e){
+      Toast.show('Erro ao iniciar fluxo: ' + e.message, 'error');
+    }
+  });
+
+  // PAUSAR fluxo
+  document.getElementById('btnPausar').addEventListener('click', async () => {
+    syncNumeroNome();
+    if (!State.numero){
+      Toast.show('Informe o número', 'error');
+      return;
+    }
+    try{
+      const data = await apiFetch('/chatbot/pausar-fluxo', {
+        method:'POST',
+        body: JSON.stringify({ numero: State.numero })
+      });
+      Toast.show(data.mensagem || 'Fluxo pausado', 'success');
+      stopQrSse();
+    }catch(e){
+      Toast.show('Erro ao pausar: ' + e.message, 'error');
+    }
+  });
+
+  // LIMPAR TELA
+  document.getElementById('btnClearCanvas').addEventListener('click', () => {
+    State.cards = [];
+    State.connections = [];
+    State.selectedId = null;
+    State.startId = null;
+    cardIdCounter = 1;
+    renderCards();
+    updatePropsPanel();
+    Toast.show('Tela limpa', 'info');
+  });
+
+  // MODO EXCLUIR CONEXÕES
+  document.getElementById('btnDeleteConnections').addEventListener('click', () => {
+    isDeletingConnection = !isDeletingConnection;
+    deleteModeHint.style.display = isDeletingConnection ? 'block' : 'none';
+    Toast.show(isDeletingConnection ? 'Clique na linha para excluir' : 'Modo excluir conexões desativado', 'info');
+  });
+
+  // ---------- FLUXO DE EXEMPLO ----------
+  document.getElementById('btnCarregarExemplo').addEventListener('click', loadExampleFlow);
+
+  function loadExampleFlow(){
+    // você pode trocar aqui pelos dados reais depois
+    numeroInput.value = '5581999999999';
+    nomeFluxoInput.value = 'fluxo-exemplo-cidades';
+    syncNumeroNome();
+
+    State.cards = [];
+    State.connections = [];
+    State.selectedId = null;
+
+    // IDs fixos pra ficar legível
+    const startId = 1;
+    const cond1Id = 2;
+    const natalId = 3;
+    const cond2Id = 4;
+    const recifeId = 5;
+    const maceioId = 6;
+
+    // Bloco 1: START
+    State.cards.push({
+      id: startId,
+      type: 'text',
+      message: 'Olá, seja bem-vindo!\\nEscolha uma opção:\\n1 - Natal\\n2 - Recife\\n3 - Maceió',
+      x: 80,
+      y: 80,
+      start: true,
+      expr: '',
+      delaySeconds: 0,
+      varName: null
+    });
+
+    // Condição 1: testa se escolheu "1"
+    State.cards.push({
+      id: cond1Id,
+      type: 'condition',
+      message: 'Processando sua escolha...',
+      x: 380,
+      y: 40,
+      start: false,
+      expr: '1',
+      delaySeconds: 0,
+      varName: null
+    });
+
+    // Texto Natal
+    State.cards.push({
+      id: natalId,
+      type: 'text',
+      message: 'Você escolheu Natal! 🌴',
+      x: 680,
+      y: 20,
+      start: false,
+      expr: '',
+      delaySeconds: 0,
+      varName: null
+    });
+
+    // Condição 2: testa se escolheu "2" (se não foi 1)
+    State.cards.push({
+      id: cond2Id,
+      type: 'condition',
+      message: 'Processando outras opções...',
+      x: 380,
+      y: 160,
+      start: false,
+      expr: '2',
+      delaySeconds: 0,
+      varName: null
+    });
+
+    // Texto Recife
+    State.cards.push({
+      id: recifeId,
+      type: 'text',
+      message: 'Você escolheu Recife! 🌊',
+      x: 680,
+      y: 140,
+      start: false,
+      expr: '',
+      delaySeconds: 0,
+      varName: null
+    });
+
+    // Texto Maceió (qualquer coisa que não seja 1 nem 2)
+    State.cards.push({
+      id: maceioId,
+      type: 'text',
+      message: 'Você escolheu Maceió! 🏖️',
+      x: 680,
+      y: 260,
+      start: false,
+      expr: '',
+      delaySeconds: 0,
+      varName: null
+    });
+
+    // Conexões do exemplo (lógica em cascata):
+    State.connections = [
+      { from: startId, to: cond1Id, kind: 'next' },     // Start → Cond1
+      { from: cond1Id, to: natalId, kind: 'true' },     // se 1 → Natal
+      { from: cond1Id, to: cond2Id, kind: 'false' },    // se !=1 → Cond2
+      { from: cond2Id, to: recifeId, kind: 'true' },    // se 2 → Recife
+      { from: cond2Id, to: maceioId, kind: 'false' }    // se !=2 → Maceió
+    ];
+
+    State.startId = startId;
+    cardIdCounter = 7;
+
+    renderCards();
+    updatePropsPanel();
+    Toast.show('Fluxo de exemplo carregado. Agora é só salvar e iniciar.', 'success', 3000);
+  }
+
+  // ---------- QR / SSE ----------
+  const statusDot = document.getElementById('statusDot');
+  const statusText = document.getElementById('statusText');
+  const qrcodeContainer = document.getElementById('qrcode');
+  let qrSource = null;
+  let qrInstance = null;
+
+  function updateStatus(status){
+    statusDot.className = 'status-dot';
+    if (status === 'ready'){
+      statusDot.classList.add('ready');
+      statusText.textContent = 'Pronto / conectado';
+    }else if (status === 'qr'){
+      statusDot.classList.add('qr');
+      statusText.textContent = 'Aguardando leitura do QR';
+    }else if (status === 'disconnected'){
+      statusDot.classList.add('disconnected');
+      statusText.textContent = 'Desconectado';
+    }else{
+      statusText.textContent = status || 'Desconhecido';
+    }
+  }
+
+  function stopQrSse(){
+    if (qrSource){
+      qrSource.close();
+      qrSource = null;
+    }
+    qrcodeContainer.innerHTML = '';
+    updateStatus('disconnected');
+  }
+
+  function startQrSse(){
+    syncNumeroNome();
+    if (!State.numero){
+      Toast.show('Informe o número', 'error');
+      return;
+    }
+    stopQrSse();
+    qrcodeContainer.innerHTML = '';
+    const url = API_BASE + '/chatbot/qr-code-sse/' + encodeURIComponent(State.numero);
+    qrSource = new EventSource(url);
+
+    qrSource.addEventListener('status', (e) => {
+      try{
+        const status = JSON.parse(e.data);
+        updateStatus(status);
+      }catch(_){}
+    });
+
+    qrSource.addEventListener('qr', (e) => {
+      updateStatus('qr');
+      const code = e.data;
+      qrcodeContainer.innerHTML = '';
+      qrInstance = new QRCode(qrcodeContainer, {
+        text: code,
+        width: 180,
+        height: 180
+      });
+    });
+
+    qrSource.addEventListener('ready', () => {
+      updateStatus('ready');
+      qrcodeContainer.innerHTML = '✔️ Cliente pronto!';
+    });
+
+    qrSource.addEventListener('disconnected', () => {
+      updateStatus('disconnected');
+    });
+
+    qrSource.onerror = () => {
+      updateStatus('disconnected');
+    };
+  }
+
+  document.getElementById('btnGerarQR').addEventListener('click', startQrSse);
+
+  // ---------- INIT ----------
+  numeroInput.focus();
+  // Já sobe com o exemplo carregado
+  loadExampleFlow();
+</script>
+</body>
+</html>

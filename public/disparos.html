@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Dashboard Disparos WhatsApp</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-gray-100 flex">
+
+  <!-- Sidebar -->
+  <div class="w-64 bg-gray-800 text-white min-h-screen p-4 flex flex-col">
+    <h1 class="text-2xl font-bold mb-6">⚡ Zap Dashboard</h1>
+    <nav class="flex flex-col gap-2">
+      <button class="sidebar-btn py-2 px-3 bg-gray-700 rounded" data-tab="dashboard">Dashboard</button>
+      <button class="sidebar-btn py-2 px-3 rounded" data-tab="disparo-rapido">Disparo Rápido</button>
+      <button class="sidebar-btn py-2 px-3 rounded" data-tab="listas">Listas</button>
+      <button class="sidebar-btn py-2 px-3 rounded" data-tab="historico">Histórico</button>
+    </nav>
+  </div>
+
+ 
+  <!-- Main content -->
+  <div class="flex-1 p-6 overflow-y-auto">
+
+    <!-- Dashboard -->
+    <div id="tab-dashboard" class="tab-content">
+      <h2 class="text-2xl font-bold mb-4">📊 Dashboard</h2>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-white p-4 rounded shadow">
+          <h3 class="font-semibold mb-2">Bot Status</h3>
+          <p id="bot-status">Carregando...</p>
+        </div>
+        <div class="bg-white p-4 rounded shadow">
+          <h3 class="font-semibold mb-2">Fluxos Rodando</h3>
+          <p id="fluxos-rodando">Carregando...</p>
+        </div>
+        <div class="bg-white p-4 rounded shadow">
+          <h3 class="font-semibold mb-2">Mensagens Enviadas</h3>
+          <p id="mensagens-enviadas">0</p>
+        </div>
+      </div>
+      <canvas id="chartFluxos" class="mt-6"></canvas>
+    </div>
+
+    <!-- Disparo rápido -->
+    <div id="tab-disparo-rapido" class="tab-content hidden">
+      <h2 class="text-2xl font-bold mb-4">📨 Disparo Rápido</h2>
+      <textarea id="mensagem-rapida" rows="4" class="w-full p-2 border rounded mb-2" placeholder="Mensagem para enviar"></textarea>
+      <input type="file" id="midia-rapida" class="border p-2 rounded mb-2">
+
+      <div class="grid grid-cols-3 gap-2 mb-2">
+        <input type="number" id="lote-rapido" class="p-2 border rounded" placeholder="Lote (nº mensagens)">
+        <input type="number" id="intervalo-rapido" class="p-2 border rounded" placeholder="Intervalo (minutos)">
+        <input type="number" id="ciclo-rapido" class="p-2 border rounded" placeholder="Ciclo (minutos)">
+      </div>
+
+      <div class="flex gap-2 mb-2">
+        <button id="btn-disparar-rapido" class="bg-green-500 text-white px-4 py-2 rounded">Iniciar</button>
+        <button id="btn-pausar-rapido" class="bg-yellow-500 text-white px-4 py-2 rounded">Pausar</button>
+        <button id="btn-retomar-rapido" class="bg-blue-500 text-white px-4 py-2 rounded">Retomar</button>
+        <button id="btn-parar-rapido" class="bg-red-500 text-white px-4 py-2 rounded">Parar</button>
+      </div>
+
+      <pre id="status-rapido" class="mt-4 bg-gray-200 p-2 rounded max-h-80 overflow-y-auto"></pre>
+    </div>
+
+    <!-- Listas -->
+    <div id="tab-listas" class="tab-content hidden">
+      <h2 class="text-2xl font-bold mb-4">📋 Listas de Disparo</h2>
+
+      <!-- Form import -->
+      <div class="bg-white p-4 rounded shadow mb-4">
+        <h3 class="font-semibold mb-2">Importar Lista (.json)</h3>
+        <input type="text" id="lista-nome" class="border p-2 rounded w-full mb-2" placeholder="Nome da Lista">
+        <input type="file" id="arquivo-lista" class="border p-2 rounded w-full mb-2" accept=".json">
+        <textarea id="lista-mensagem" rows="3" class="w-full p-2 border rounded mb-2" placeholder="Mensagem da lista (usar ao iniciar)"></textarea>
+        <input type="file" id="lista-midias" class="border p-2 rounded mb-2">
+
+        <div class="grid grid-cols-3 gap-2 mb-2">
+          <input type="number" id="lista-lote" class="p-2 border rounded" placeholder="Quantidade por lote">
+          <input type="number" id="lista-delay" class="p-2 border rounded" placeholder="Delay (segundos)">
+          <input type="number" id="lista-tempo" class="p-2 border rounded" placeholder="Tempo ciclo (minutos)">
+        </div>
+
+        <div class="flex gap-2">
+          <button id="btn-importar-lista" class="bg-blue-500 text-white px-4 py-2 rounded">Importar</button>
+        </div>
+      </div>
+
+      <!-- Tabela de listas -->
+      <div class="bg-white p-4 rounded shadow">
+        <h3 class="font-semibold mb-2">Listas Salvas</h3>
+        <table class="w-full border-collapse">
+          <thead>
+            <tr>
+              <th class="border px-2 py-1">Nome</th>
+              <th class="border px-2 py-1">Status</th>
+              <th class="border px-2 py-1">Ações</th>
+            </tr>
+          </thead>
+          <tbody id="listas-salvas"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Histórico -->
+    <div id="tab-historico" class="tab-content hidden">
+      <h2 class="text-2xl font-bold mb-4">📝 Histórico e Logs</h2>
+      <pre id="historico-json" class="bg-white p-4 rounded shadow max-h-[600px] overflow-y-auto"></pre>
+      <button id="btn-atualizar-historico" class="mt-2 bg-blue-500 text-white px-4 py-2 rounded">Atualizar</button>
+    </div>
+
+  </div>
+
+<script>
+  // -------- Tabs --------
+  document.querySelectorAll('.sidebar-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tab = btn.dataset.tab;
+      document.querySelectorAll('.tab-content').forEach(tc => tc.classList.add('hidden'));
+      document.querySelector(`#tab-${tab}`).classList.remove('hidden');
+      document.querySelectorAll('.sidebar-btn').forEach(b => b.classList.remove('bg-gray-700'));
+      btn.classList.add('bg-gray-700');
+    });
+  });
+
+  // -------- Dashboard --------
+  let chartFluxos = null;
+  async function atualizarDashboard() {
+    try {
+      const res = await fetch('/disparos/listas/status');
+      const data = await res.json();
+      document.getElementById('bot-status').innerText = navigator.onLine ? "Conectado" : "Offline";
+
+      const fluxos = Object.values(data.status || {});
+      document.getElementById('fluxos-rodando').innerText = fluxos.filter(f => f.rodando).length;
+      document.getElementById('mensagens-enviadas').innerText = fluxos.reduce((acc,f)=>acc + (f.enviados || 0), 0);
+
+      const labels = Object.keys(data.status || {});
+      const enviados = labels.map(l => data.status[l].enviados || 0);
+      const total = labels.map(l => (data.status[l].params && data.status[l].params.lote) || 20);
+
+      if(!chartFluxos){
+        const ctx = document.getElementById('chartFluxos').getContext('2d');
+        chartFluxos = new Chart(ctx, {
+          type: 'bar',
+          data: { labels, datasets:[
+            {label:'Mensagens Enviadas', data: enviados, backgroundColor:'green'},
+            {label:'Tamanho Lote', data: total, backgroundColor:'gray'}
+          ] },
+          options: { responsive:true, scales:{y:{beginAtZero:true}} }
+        });
+      } else {
+        chartFluxos.data.labels = labels;
+        chartFluxos.data.datasets[0].data = enviados;
+        chartFluxos.data.datasets[1].data = total;
+        chartFluxos.update();
+      }
+    } catch(e){ console.error(e); }
+  }
+  setInterval(atualizarDashboard, 5000);
+  atualizarDashboard();
+
+  // -------- Helper: fetch wrapper --------
+  async function fetchJson(url, opts = {}) {
+    const res = await fetch(url, opts);
+    return await res.json().catch(()=>({}));
+  }
+
+  // -------- Disparo rápido --------
+  async function fetchDisparo(url, method='POST', body={}) {
+    const res = await fetch(url, {
+      method, headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)
+    });
+    return await res.json();
+  }
+
+  document.getElementById('btn-disparar-rapido').addEventListener('click', async () => {
+    const msg = document.getElementById('mensagem-rapida').value;
+    if (!msg) return alert('Digite uma mensagem!');
+    const lote = Number(document.getElementById('lote-rapido').value || 20);
+    const intervalo = Number(document.getElementById('intervalo-rapido').value || 1) * 60;
+    const ciclo = Number(document.getElementById('ciclo-rapido').value || 20) * 60;
+
+    // mídia opcional
+    const arquivoMidia = document.getElementById('midia-rapida').files[0];
+    let mediaUrl = null;
+    let mimetype = null;
+    if(arquivoMidia){
+      const form = new FormData();
+      form.append('file', arquivoMidia);
+      try {
+        const resUpload = await fetch('/disparos/upload', { method:'POST', body: form });
+        const dataUpload = await resUpload.json();
+        if(dataUpload.ok){ mediaUrl = dataUpload.path; mimetype = arquivoMidia.type; }
+      } catch(err){ console.error('erro upload midia rapido', err); }
+    }
+
+    const payload = { mensagem: msg, lote, intervaloSegundos: intervalo, cicloSegundos: ciclo, mediaUrl, mimetype };
+    const data = await fetchDisparo('/disparos/iniciar', 'POST', payload);
+    document.getElementById('status-rapido').innerText = JSON.stringify(data, null, 2);
+  });
+
+  document.getElementById('btn-pausar-rapido').addEventListener('click', async ()=>{ const r=await fetchJson('/disparos/pausar',{method:'POST'}); alert(r.msg||JSON.stringify(r)); });
+  document.getElementById('btn-retomar-rapido').addEventListener('click', async ()=>{ const r=await fetchJson('/disparos/retomar',{method:'POST'}); alert(r.msg||JSON.stringify(r)); });
+  document.getElementById('btn-parar-rapido').addEventListener('click', async ()=>{ const r=await fetchJson('/disparos/parar',{method:'POST'}); alert(r.msg||JSON.stringify(r)); });
+
+  // -------- Listas --------
+  // localStorage key for list metadata
+  const META_KEY = 'listas_meta_v1';
+
+  function readMetas(){ try { return JSON.parse(localStorage.getItem(META_KEY) || '{}'); } catch(e){ return {}; } }
+  function writeMetas(obj){ localStorage.setItem(META_KEY, JSON.stringify(obj)); }
+
+  let listasCache = new Set();
+  async function atualizarListasSalvas() {
+    try {
+      const res = await fetch('/disparos/listas');
+      const data = await res.json();
+      const tbody = document.getElementById('listas-salvas');
+      tbody.innerHTML = '';
+
+      const statusRes = await fetch('/disparos/listas/status');
+      const statusData = await statusRes.json();
+
+      (data.listas || []).forEach(nome => {
+        const st = (statusData.status && statusData.status[nome]) || {};
+        const rodando = st.rodando ? "Rodando" : "Parado";
+        const pausado = st.pausado ? " (Pausado)" : "";
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="border px-2 py-1">${nome}</td>
+          <td class="border px-2 py-1">${rodando}${pausado}</td>
+          <td class="border px-2 py-1 flex gap-2">
+            <button class="bg-green-500 text-white px-2 py-1 rounded" onclick="iniciarLista('${nome}')">Iniciar</button>
+            <button class="bg-yellow-500 text-white px-2 py-1 rounded" onclick="pausarLista('${nome}')">Pausar</button>
+            <button class="bg-blue-500 text-white px-2 py-1 rounded" onclick="retomarLista('${nome}')">Retomar</button>
+            <button class="bg-red-500 text-white px-2 py-1 rounded" onclick="pararLista('${nome}')">Parar</button>
+            <button class="bg-gray-700 text-white px-2 py-1 rounded" onclick="excluirLista('${nome}', this)">Excluir</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    } catch(e){ console.error(e); }
+  }
+
+  // Importa lista e salva metadados no localStorage (contatos + params)
+  document.getElementById('btn-importar-lista').addEventListener('click', async () => {
+    const nome = document.getElementById('lista-nome').value && document.getElementById('lista-nome').value.trim();
+    if(!nome) return alert('Digite o nome da lista.');
+
+    const fileInput = document.getElementById('arquivo-lista');
+    if (!fileInput.files.length) return alert('Selecione um arquivo .json!');
+    const file = fileInput.files[0];
+    const text = await file.text();
+    let contatos;
+    try { contatos = JSON.parse(text); } catch(e){ return alert('JSON inválido'); }
+
+    const lote = Number(document.getElementById('lista-lote').value || 20);
+    const delay = Number(document.getElementById('lista-delay').value || 5);
+    const tempo = Number(document.getElementById('lista-tempo').value || 20) * 60;
+    const mensagem = document.getElementById('lista-mensagem').value || "";
+
+    // upload mídia (opcional)
+    let mediaUrl = null;
+    let mimetype = null;
+    const arquivoMidia = document.getElementById('lista-midias').files[0];
+    if(arquivoMidia){
+      const form = new FormData();
+      form.append('file', arquivoMidia);
+      try {
+        const resUpload = await fetch('/disparos/upload', { method:'POST', body: form });
+        const dataUpload = await resUpload.json();
+        if(dataUpload.ok){ mediaUrl = dataUpload.path; mimetype = arquivoMidia.type; }
+      } catch(err){ console.error('erro upload midia lista', err); }
+    }
+
+    // envia contatos ao servidor (salva apenas contatos no backend)
+    const res = await fetch('/disparos/listas/import', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        nome,
+        contatos
+      })
+    });
+
+    const data = await res.json();
+    if(!data || !data.ok) {
+      alert('Erro ao importar lista: ' + (data && data.msg ? data.msg : 'erro desconhecido'));
+      return;
+    }
+
+    // salva metadados (contatos + params) no localStorage para uso ao iniciar
+    const metas = readMetas();
+    metas[nome] = {
+      contatos,
+      mensagem,
+      mediaUrl,
+      mimetype,
+      lote,
+      intervaloSegundos: delay,
+      cicloSegundos: tempo
+    };
+    writeMetas(metas);
+
+    alert(data.msg || 'Lista importada com sucesso.');
+
+    // limpa campos
+    document.getElementById('lista-nome').value = '';
+    document.getElementById('arquivo-lista').value = '';
+    document.getElementById('lista-mensagem').value = '';
+    document.getElementById('lista-midias').value = '';
+    document.getElementById('lista-lote').value = '';
+    document.getElementById('lista-delay').value = '';
+    document.getElementById('lista-tempo').value = '';
+
+    listasCache.clear();
+    atualizarListasSalvas();
+  });
+
+  // iniciarLista agora usa os dados salvos no localStorage (se existirem).
+  // Se não houver meta, tenta baixar o arquivo do servidor (download) e pede confirmação.
+  async function iniciarLista(nome){
+    try {
+      const metas = readMetas();
+      let meta = metas[nome];
+
+      // se não houver meta, tenta baixar o arquivo do servidor e construir meta temporária
+      if(!meta){
+        // tenta baixar via endpoint download existente
+        const resp = await fetch(`/disparos/listas/${encodeURIComponent(nome)}.json`);
+        // alguns servidores não expõem essa rota; vai tentar o download via fetch do arquivo
+        // fallback: tentar /disparos/listas/:nome/download como blob
+        if(resp.ok){
+          try {
+            const texto = await resp.text();
+            const contatos = JSON.parse(texto);
+            meta = { contatos, mensagem:'', mediaUrl:null, mimetype:null, lote:20, intervaloSegundos:5, cicloSegundos:3600 };
+          } catch(e) {
+            meta = null;
+          }
+        } else {
+          // fallback para /disparos/listas/:nome/download (retorna attachment)
+          const dl = await fetch(`/disparos/listas/${encodeURIComponent(nome)}/download`);
+          if(dl.ok){
+            const texto = await dl.text();
+            try {
+              const contatos = JSON.parse(texto);
+              meta = { contatos, mensagem:'', mediaUrl:null, mimetype:null, lote:20, intervaloSegundos:5, cicloSegundos:3600 };
+            } catch(e){
+              meta = null;
+            }
+          } else {
+            meta = null;
+          }
+        }
+      }
+
+      if(!meta){
+        return alert('Não foi possível recuperar a lista nem os metadados. Importe novamente a lista e defina a mensagem antes de iniciar.');
+      }
+
+      // se a mensagem da meta estiver vazia, tenta usar o campo UI atual (caso o usuário queira ajustar)
+      if(!meta.mensagem || meta.mensagem.trim()===''){
+        const uiMsg = document.getElementById('lista-mensagem').value;
+        if(uiMsg && uiMsg.trim()!=='') meta.mensagem = uiMsg.trim();
+      }
+
+      if(!meta.mensagem && !meta.mediaUrl){
+        return alert('Nenhuma mensagem definida para a lista. Preencha o campo "Mensagem da lista" antes de iniciar (ou importe com mensagem).');
+      }
+
+      // monta payload incluindo contatos explícitos (garante que apenas esta lista seja enviada)
+      const payload = {
+        listas: [
+          {
+            nome,
+            contatos: meta.contatos,
+            mensagem: meta.mensagem || '',
+            mediaUrl: meta.mediaUrl || null,
+            mimetype: meta.mimetype || null,
+            lote: meta.lote || 20,
+            intervaloSegundos: meta.intervaloSegundos || 5,
+            cicloSegundos: meta.cicloSegundos || 3600
+          }
+        ],
+        sequential: true
+      };
+
+      const res = await fetchDisparo('/disparos/listas/iniciar', 'POST', payload);
+      alert(res.msg || JSON.stringify(res));
+
+      // opcional: limpa campos de edição local para evitar reuso acidental
+      document.getElementById('lista-midias').value = "";
+      document.getElementById('lista-mensagem').value = "";
+      document.getElementById('lista-lote').value = "";
+      document.getElementById('lista-delay').value = "";
+      document.getElementById('lista-tempo').value = "";
+
+      listasCache.clear();
+      atualizarListasSalvas();
+
+    } catch(err){
+      console.error('erro iniciarLista', err);
+      alert('Erro ao iniciar lista: ' + (err && err.message ? err.message : String(err)));
+    }
+  }
+
+  async function pausarLista(nome){ await fetchJson(`/disparos/listas/${encodeURIComponent(nome)}/pausar`, {method:'POST'}); alert('Pausado '+nome); }
+  async function retomarLista(nome){ await fetchJson(`/disparos/listas/${encodeURIComponent(nome)}/retomar`, {method:'POST'}); alert('Retomado '+nome); }
+  async function pararLista(nome){ await fetchJson(`/disparos/listas/${encodeURIComponent(nome)}/parar`, {method:'POST'}); alert('Parado '+nome); }
+
+  async function excluirLista(nome, btn){
+    if(!confirm(`Excluir lista "${nome}"?`)) return;
+    const res = await fetch(`/disparos/listas/${encodeURIComponent(nome)}/excluir`,{method:'DELETE'});
+    const data = await res.json();
+    if(data.ok){
+      alert(data.msg);
+      const tr = btn.closest('tr'); if(tr) tr.remove();
+      // remove meta local se existir
+      const metas = readMetas();
+      if(metas[nome]){ delete metas[nome]; writeMetas(metas); }
+    } else alert('Erro ao excluir: '+(data.msg||'Desconhecido'));
+  }
+
+  // inicializa tabela de listas
+  atualizarListasSalvas();
+  setInterval(() => { listasCache.clear(); atualizarListasSalvas(); }, 10000);
+
+  // -------- Histórico --------
+  async function atualizarHistorico() {
+    try {
+      const res = await fetch('/disparos/listas/status');
+      const data = await res.json();
+      document.getElementById('historico-json').innerText = JSON.stringify(data, null, 2);
+    } catch(e){ console.error(e); }
+  }
+  document.getElementById('btn-atualizar-historico').addEventListener('click', atualizarHistorico);
+  setInterval(atualizarHistorico, 10000);
+  atualizarHistorico();
+
+  // Expose some funcs globally so onclick in table rows work
+  window.iniciarLista = iniciarLista;
+  window.pausarLista = pausarLista;
+  window.retornarLista = retomarLista;
+  window.retornarLista = retomarLista; // alias
+  window.pararLista = pararLista;
+  window.excluirLista = excluirLista;
+</script>
+
+</body>
+</html>

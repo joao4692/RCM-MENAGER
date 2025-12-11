@@ -1,0 +1,10 @@
+# Dependências e caches
+node_modules/
+.wwebjs_auth/
+.wwebjs_cache/
+
+# Arquivos temporários e enviados
+enviados.json
+
+# Logs e outros temporários
+*.log

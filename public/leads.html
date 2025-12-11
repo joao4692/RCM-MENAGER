@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Painel Leads — Local</title>
+  <!-- Tailwind CDN (rápido para protótipo local) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+  <style>
+    /* estilos leves customizados */
+    body { background: linear-gradient(180deg,#071026 0%,#071726 100%); }
+    .glass { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.04); }
+    pre.code-box { background:#021019;color:#bfeef6;padding:12px;border-radius:8px;overflow:auto }
+  </style>
+</head>
+<body class="min-h-screen text-slate-100 font-sans">
+  <div class="max-w-7xl mx-auto p-6">
+    <header class="flex items-center justify-between mb-6">
+      <div>
+        <h1 class="text-2xl font-semibold text-cyan-300">Painel Leads — Local</h1>
+        <p class="text-sm text-slate-400">Conectado ao backend local</p>
+      </div>
+      <div class="flex items-center gap-3">
+        <div class="text-sm text-slate-400">API base:</div>
+        <input id="apiBaseInput" class="bg-transparent border border-slate-700 rounded px-3 py-1 text-slate-200 text-sm w-72" />
+        <button id="saveApi" class="bg-cyan-400 text-slate-900 px-3 py-1 rounded">Salvar</button>
+      </div>
+    </header>
+
+    <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+      <nav class="lg:col-span-1 glass p-4 rounded-lg">
+        <ul class="space-y-2">
+          <li><button class="w-full text-left nav-btn py-2 px-3 rounded hover:bg-slate-800 active:bg-slate-700" data-view="dashboard">Dashboard</button></li>
+          <li><button class="w-full text-left nav-btn py-2 px-3 rounded hover:bg-slate-800" data-view="analisar">Analisar</button></li>
+          <li><button class="w-full text-left nav-btn py-2 px-3 rounded hover:bg-slate-800" data-view="categorias">Categorias</button></li>
+          <li><button class="w-full text-left nav-btn py-2 px-3 rounded hover:bg-slate-800" data-view="listas">Listas</button></li>
+          <li><button class="w-full text-left nav-btn py-2 px-3 rounded hover:bg-slate-800" data-view="ultimas">Últimas</button></li>
+        </ul>
+      </nav>
+
+      <main class="lg:col-span-3 space-y-6">
+        <!-- DASHBOARD -->
+        <section id="dashboard" class="view card glass p-6 rounded-lg">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-xl font-semibold">Visão geral</h2>
+              <p class="text-sm text-slate-400">Resumo rápido do sistema.</p>
+            </div>
+            <div class="flex gap-3">
+              <button id="refreshAll" class="px-3 py-1 rounded bg-slate-700">Atualizar</button>
+              <button id="openLogs" class="px-3 py-1 rounded bg-transparent border">Abrir logs</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-4">
+            <div class="p-4 rounded bg-slate-900">
+              <div class="text-sm text-slate-400">Listas</div>
+              <div id="countListas" class="text-2xl font-bold">—</div>
+            </div>
+            <div class="p-4 rounded bg-slate-900">
+              <div class="text-sm text-slate-400">Categorias</div>
+              <div id="countCategorias" class="text-2xl font-bold">—</div>
+            </div>
+            <div class="p-4 rounded bg-slate-900">
+              <div class="text-sm text-slate-400">Última análise</div>
+              <div id="lastAnalise" class="text-sm">—</div>
+            </div>
+          </div>
+
+        </section>
+
+        <!-- ANALISAR -->
+        <section id="analisar" class="view hidden card glass p-6 rounded-lg">
+          <h3 class="text-lg font-semibold">Analisar por período</h3>
+          <div class="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <input id="dataInicio" placeholder="Data início" class="px-3 py-2 rounded bg-slate-800" />
+            <input id="dataFim" placeholder="Data fim" class="px-3 py-2 rounded bg-slate-800" />
+            <div class="flex gap-2">
+              <button id="btnAnalisar" class="px-3 py-2 rounded bg-cyan-400 text-slate-900">Executar</button>
+              <button id="btnExportJson" class="px-3 py-2 rounded border">Exportar JSON</button>
+            </div>
+          </div>
+          <div id="analiseResultado" class="mt-4 space-y-3"></div>
+        </section>
+
+        <!-- CATEGORIAS -->
+        <section id="categorias" class="view hidden card glass p-6 rounded-lg">
+          <h3 class="text-lg font-semibold">Categorias & Palavras</h3>
+          <div class="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <input id="novaCategoria" placeholder="Nome da categoria" class="px-3 py-2 rounded bg-slate-800" />
+            <input id="novaPalavra" placeholder="palavra, outra" class="px-3 py-2 rounded bg-slate-800" />
+            <button id="btnAddCategoria" class="px-3 py-2 rounded bg-cyan-400 text-slate-900">Salvar</button>
+          </div>
+          <div id="categoriasList" class="mt-4 grid gap-3"></div>
+        </section>
+
+        <!-- LISTAS -->
+        <section id="listas" class="view hidden card glass p-6 rounded-lg">
+          <h3 class="text-lg font-semibold">Listas</h3>
+          <div class="mt-3 flex gap-2">
+            <input id="nomeLista" placeholder="nome_da_lista" class="px-3 py-2 rounded bg-slate-800" />
+            <input id="descricaoLista" placeholder="descrição (opcional)" class="px-3 py-2 rounded bg-slate-800" />
+            <button id="btnCriarLista" class="px-3 py-2 rounded bg-cyan-400 text-slate-900">Criar</button>
+          </div>
+
+          <div class="mt-4">
+            <table class="w-full text-left text-sm">
+              <thead class="text-slate-400"><tr><th class="py-2">Lista</th><th class="py-2">Ações</th></tr></thead>
+              <tbody id="tableListas" class="align-top"></tbody>
+            </table>
+          </div>
+
+          <div class="mt-4">
+            <h4 class="font-medium">Adicionar contatos</h4>
+            <div class="mt-2 flex gap-2">
+              <select id="selectListaAdicionar" class="px-3 py-2 rounded bg-slate-800"></select>
+              <textarea id="contatosParaAdicionar" rows="3" class="flex-1 px-3 py-2 rounded bg-slate-800" placeholder='JSON: [{"numero":"5581...","nome":"Joao"}]'></textarea>
+              <button id="btnAdicionarContatos" class="px-3 py-2 rounded bg-cyan-400 text-slate-900">Adicionar</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ULTIMAS -->
+        <section id="ultimas" class="view hidden card glass p-6 rounded-lg">
+          <h3 class="text-lg font-semibold">Últimas Mensagens</h3>
+          <div class="mt-3 flex gap-2 items-center">
+            <input id="ultimosDias" type="number" min="1" value="7" class="px-3 py-2 rounded bg-slate-800 w-28" />
+            <button id="btnUltimas" class="px-3 py-2 rounded bg-cyan-400 text-slate-900">Buscar</button>
+          </div>
+          <div id="ultimasResultado" class="mt-4 space-y-3"></div>
+        </section>
+
+      </main>
+    </div>
+
+    <footer class="mt-6 text-slate-500 text-sm">Rodando localmente — certifique-se de que <code>http://localhost:3000</code> está ativo.</footer>
+
+    <div id="toast" class="fixed right-6 bottom-6 hidden bg-slate-900 text-cyan-200 px-4 py-2 rounded shadow">OK</div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+  <script>
+    // Ajuste o prefixo das rotas para o seu backend leads
+    const DEFAULT_API = 'http://localhost:3000/leads';
+    const apiInput = document.getElementById('apiBaseInput');
+    const saved = localStorage.getItem('API_BASE') || DEFAULT_API;
+    apiInput.value = saved;
+
+    function toast(msg, t = 2500){ const el = document.getElementById('toast'); el.textContent = msg; el.classList.remove('hidden'); setTimeout(()=>el.classList.add('hidden'), t); }
+
+    document.getElementById('saveApi').addEventListener('click', ()=>{ localStorage.setItem('API_BASE', apiInput.value.trim()); toast('API atualizada'); loadResumo(); loadCategorias(); loadListas(); });
+
+    // Util
+    function apiBase(){ return localStorage.getItem('API_BASE') || DEFAULT_API; }
+    function qs(s){return document.querySelector(s)}
+    function qsa(s){return Array.from(document.querySelectorAll(s))}
+
+    // Navegação
+    qsa('.nav-btn').forEach(b=>b.addEventListener('click', ()=>{ qsa('.nav-btn').forEach(x=>x.classList.remove('bg-slate-800')); b.classList.add('bg-slate-800'); qsa('.view').forEach(v=>v.classList.add('hidden')); qs('#'+b.dataset.view).classList.remove('hidden'); }));
+
+    // datepickers
+    flatpickr('#dataInicio', { dateFormat:'Y-m-d' });
+    flatpickr('#dataFim', { dateFormat:'Y-m-d' });
+
+    // === ANALISAR ===
+    qs('#btnAnalisar').addEventListener('click', async ()=>{
+      const inicio = qs('#dataInicio').value; const fim = qs('#dataFim').value;
+      if(!inicio || !fim){ toast('Escolha datas'); return; }
+      qs('#analiseResultado').innerHTML = '<div class="text-slate-400">Carregando...</div>';
+      try{
+        const res = await fetch(`${apiBase()}/analisar?dataInicio=${encodeURIComponent(inicio)}&dataFim=${encodeURIComponent(fim)}`);
+        if(!res.ok) throw new Error('Status '+res.status);
+        const data = await res.json(); renderAnalise(data.listas || data);
+        localStorage.setItem('lastAnalise', JSON.stringify(data.listas || data));
+        qs('#lastAnalise').textContent = new Date().toLocaleString();
+        toast('Análise concluída');
+      }catch(e){ console.error(e); qs('#analiseResultado').innerHTML = '<div class="text-rose-400">Erro ao analisar: '+e.message+'</div>'; }
+    });
+
+    function renderAnalise(listas){ const c = qs('#analiseResultado'); c.innerHTML=''; for(const [k,v] of Object.entries(listas)){ const card = document.createElement('div'); card.className='p-3 rounded bg-slate-900'; card.innerHTML = `<div class="flex justify-between"><strong>${k}</strong><span class="text-slate-400">${v.length}</span></div>`; if(v.length){ const t = document.createElement('div'); t.className='mt-2 text-sm'; v.slice(0,50).forEach(it=>{ const row = document.createElement('div'); row.className='py-1 border-t border-slate-800'; row.innerHTML = `<div><strong>${it.nome||it.numero}</strong></div><div class='text-slate-400'>${(it.mensagem||'').slice(0,160)}</div>`; t.appendChild(row); }); card.appendChild(t);} else { card.innerHTML += '<div class="text-slate-400 mt-2">Sem resultados</div>'; } const btn = document.createElement('div'); btn.className='mt-3'; const b = document.createElement('button'); b.className='px-3 py-1 rounded bg-cyan-400 text-slate-900'; b.textContent='Gerar PDF'; b.addEventListener('click', ()=>gerarPdf(v)); btn.appendChild(b); card.appendChild(btn); c.appendChild(card); } }
+
+    async function gerarPdf(arr){ try{ const r = await fetch(`${apiBase()}/gerar-pdf`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({resultado:arr})}); if(!r.ok) throw new Error('Status '+r.status); const blob = await r.blob(); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href=url; a.download='relatorio.pdf'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url); toast('PDF baixado'); }catch(e){ console.error(e); toast('Erro PDF: '+e.message); } }
+
+    // === CATEGORIAS ===
+    qs('#btnAddCategoria').addEventListener('click', async ()=>{
+      const cat = qs('#novaCategoria').value.trim(); const palavras = qs('#novaPalavra').value.trim();
+      if(!cat){ toast('Informe categoria'); return; }
+      const lista = palavras?palavras.split(',').map(s=>s.trim()).filter(Boolean):[];
+      // enviamos o objeto inteiro — primeiro pegar local e mesclar
+      const locais = JSON.parse(localStorage.getItem('palavrasChave')||'{}'); locais[cat]=lista; try{ const r = await fetch(`${apiBase()}/palavras-chave`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(locais)}); if(!r.ok) throw new Error('Status '+r.status); localStorage.setItem('palavrasChave', JSON.stringify(locais)); toast('Categoria salva'); loadCategorias(); }catch(e){ console.error(e); toast('Erro: '+e.message); }
+    });
+
+    function loadCategorias(){ const data = JSON.parse(localStorage.getItem('palavrasChave')||'{}'); qs('#categoriasList').innerHTML=''; qs('#countCategorias').textContent = Object.keys(data).length; if(!Object.keys(data).length) qs('#categoriasList').innerHTML = '<div class="text-slate-400">Nenhuma categoria</div>';
+      for(const k of Object.keys(data)){ const card = document.createElement('div'); card.className='p-3 rounded bg-slate-900'; card.innerHTML = `<div class="flex justify-between"><strong>${k}</strong><div class="text-slate-400">${(data[k]||[]).length} palavras</div></div>`; const tags = document.createElement('div'); tags.className='mt-2 flex gap-2 flex-wrap'; (data[k]||[]).forEach(w=>{ const s = document.createElement('span'); s.className='px-2 py-1 bg-slate-800 rounded text-sm text-slate-300'; s.textContent=w; tags.appendChild(s); }); card.appendChild(tags); const actions = document.createElement('div'); actions.className='mt-3 flex gap-2'; const del = document.createElement('button'); del.className='px-2 py-1 rounded border'; del.textContent='Remover (backend)'; del.addEventListener('click', async ()=>{ try{ const r = await fetch(`${apiBase()}/palavras-chave/${encodeURIComponent(k)}`,{method:'DELETE'}); if(!r.ok) throw new Error('Status '+r.status); const obj = JSON.parse(localStorage.getItem('palavrasChave')||'{}'); delete obj[k]; localStorage.setItem('palavrasChave', JSON.stringify(obj)); loadCategorias(); toast('Removido'); }catch(e){ console.error(e); toast('Erro: '+e.message); } }); const edit = document.createElement('button'); edit.className='px-2 py-1 rounded bg-cyan-400 text-slate-900'; edit.textContent='Editar'; edit.addEventListener('click', ()=>{ qs('#novaCategoria').value=k; qs('#novaPalavra').value = (data[k]||[]).join(', '); }); actions.appendChild(edit); actions.appendChild(del); card.appendChild(actions); qs('#categoriasList').appendChild(card); }
+    }
+
+    // === LISTAS ===
+    async function loadListas(){ try{ const r = await fetch(`${apiBase()}/listas`); if(!r.ok) throw new Error('Status '+r.status); const j = await r.json(); const listas = j.listas || []; qs('#countListas').textContent = listas.length; const tbody = qs('#tableListas'); tbody.innerHTML=''; const sel = qs('#selectListaAdicionar'); sel.innerHTML=''; for(const n of listas){ const tr = document.createElement('tr'); tr.innerHTML = `<td class="py-2">${n}</td><td class="py-2"><div class='flex gap-2'><button data-name='${n}' class='viewBtn px-2 py-1 rounded border'>Ver</button><button data-name='${n}' class='downloadBtn px-2 py-1 rounded bg-cyan-400 text-slate-900'>Download</button><button data-name='${n}' class='delBtn px-2 py-1 rounded border'>Excluir</button></div></td>`; tbody.appendChild(tr); const opt = document.createElement('option'); opt.value = n; opt.textContent = n; sel.appendChild(opt); }
+        // delegação
+        tbody.querySelectorAll('.viewBtn').forEach(b=>b.addEventListener('click', async (ev)=>{ const name = b.dataset.name; try{ const r = await fetch(`${apiBase()}/lista/${encodeURIComponent(name)}`); if(!r.ok) throw new Error('Status '+r.status); const j = await r.json(); const w = window.open(); w.document.title='Lista: '+name; w.document.body.innerHTML = '<pre class="code-box">'+JSON.stringify(j.lista, null, 2)+'</pre>'; }catch(e){ console.error(e); toast('Erro: '+e.message); } }));
+        tbody.querySelectorAll('.downloadBtn').forEach(b=>b.addEventListener('click', ()=>{ window.location.href = `${apiBase()}/lista/${encodeURIComponent(b.dataset.name)}/download`; }));
+        tbody.querySelectorAll('.delBtn').forEach(b=>b.addEventListener('click', async ()=>{ if(!confirm('Excluir '+b.dataset.name+' ?')) return; try{ const r = await fetch(`${apiBase()}/lista/${encodeURIComponent(b.dataset.name)}`,{method:'DELETE'}); if(!r.ok) throw new Error('Status '+r.status); toast('Excluída'); loadListas(); }catch(e){ console.error(e); toast('Erro: '+e.message); } }));
+    }catch(e){ console.error(e); toast('Erro listar: '+e.message); } }
+
+    qs('#btnCriarLista').addEventListener('click', async ()=>{
+      const nome = qs('#nomeLista').value.trim(); const descricao = qs('#descricaoLista').value.trim(); if(!nome){ toast('Informe nome'); return; }
+      try{ const r = await fetch(`${apiBase()}/lista/criar`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nome,descricao})}); if(!r.ok) throw new Error('Status '+r.status); const j = await r.json(); toast('Criada: '+j.lista.nome); loadListas(); }catch(e){ console.error(e); toast('Erro: '+e.message); }
+    });
+
+    qs('#btnAdicionarContatos').addEventListener('click', async ()=>{
+      const nome = qs('#selectListaAdicionar').value; const txt = qs('#contatosParaAdicionar').value.trim(); if(!nome||!txt){ toast('Escolha lista e cole contatos'); return; }
+      try{ const contatos = JSON.parse(txt); const r = await fetch(`${apiBase()}/lista/${encodeURIComponent(nome)}/adicionar`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contatos})}); if(!r.ok) throw new Error('Status '+r.status); const j = await r.json(); toast('Adicionados: '+j.lista.contatos.length); loadListas(); }catch(e){ console.error(e); toast('Erro: '+e.message); }
+    });
+
+    // === ULTIMAS ===
+    qs('#btnUltimas').addEventListener('click', async ()=>{
+      const dias = parseInt(qs('#ultimosDias').value||7,10); const fim = new Date(); const inicio = new Date(); inicio.setDate(fim.getDate()-dias);
+      try{ const res = await fetch(`${apiBase()}/analisar?dataInicio=${inicio.toISOString().slice(0,10)}&dataFim=${fim.toISOString().slice(0,10)}`); if(!res.ok) throw new Error('Status '+res.status); const d = await res.json(); renderUltimas(d.listas||d); }catch(e){ console.error(e); toast('Erro: '+e.message); }
+    });
+
+    function renderUltimas(listas){ const out = qs('#ultimasResultado'); out.innerHTML=''; for(const [k,v] of Object.entries(listas)){ const card = document.createElement('div'); card.className='p-3 rounded bg-slate-900'; card.innerHTML=`<div class='flex justify-between'><strong>${k}</strong><span class='text-slate-400'>${v.length}</span></div>`; if(v.length){ const list = document.createElement('div'); list.className='mt-2 text-sm'; v.slice(0,30).forEach(i=>{ const row = document.createElement('div'); row.className='py-1 border-t border-slate-800'; row.innerHTML = `<div><strong>${i.nome||i.numero}</strong></div><div class='text-slate-400'>${(i.mensagem||'').slice(0,160)}</div>`; list.appendChild(row); }); card.appendChild(list); } out.appendChild(card); } }
+
+    // === BOOT ===
+    (function init(){
+      // preencher API
+      apiInput.value = localStorage.getItem('API_BASE') || DEFAULT_API;
+      // datas padrão
+      const hoje = new Date(); const antes = new Date(); antes.setDate(hoje.getDate()-7); qs('#dataInicio').value = antes.toISOString().slice(0,10); qs('#dataFim').value = hoje.toISOString().slice(0,10);
+      // carregar dados
+      loadCategorias(); loadListas(); const last = localStorage.getItem('lastAnalise'); if(last) qs('#lastAnalise').textContent = 'Salvo localmente';
+    })();
+
+  </script>
+</body>
+</html>

@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Login - Botzap</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gradient-to-br from-indigo-900 to-blue-800 min-h-screen flex items-center justify-center text-white">
+  <div class="bg-white/10 backdrop-blur-xl border border-white/20 rounded-xl p-8 w-full max-w-md shadow-lg">
+    <h1 class="text-2xl font-bold mb-6 text-teal-400 text-center">Login</h1>
+
+    <!-- Formulário de login -->
+    <form id="loginForm" class="flex flex-col gap-4">
+      <input type="email" id="email" placeholder="Email" class="p-2 rounded text-black" required />
+      <input type="password" id="senha" placeholder="Senha" class="p-2 rounded text-black" required />
+      <button type="submit" class="bg-blue-500 hover:bg-blue-600 px-4 py-2 rounded font-semibold text-white transition">
+        Conectar e gerar QR
+      </button>
+    </form>
+
+    <!-- Mensagens -->
+    <p id="msg" class="mt-4 text-sm text-red-400"></p>
+
+    <!-- Área do QR e status (aparece após login válido) -->
+    <div id="qrArea" class="mt-6 hidden text-center">
+      <h2 class="text-lg font-semibold text-teal-300 mb-3">Escaneie o QR Code</h2>
+      <img id="qrImg" class="mx-auto rounded shadow-lg" />
+      <p id="status" class="mt-2 text-sm text-gray-200"></p>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById('loginForm');
+    const msg = document.getElementById('msg');
+    const qrArea = document.getElementById('qrArea');
+    const qrImg = document.getElementById('qrImg');
+    const status = document.getElementById('status');
+
+    let evtSource = null;
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      msg.textContent = '';
+      
+      const email = document.getElementById('email').value;
+      const senha = document.getElementById('senha').value;
+
+      try {
+        const res = await fetch('/login/auth', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, senha })
+        });
+
+        const data = await res.json();
+
+        if (!data.sucesso) {
+          msg.textContent = data.mensagem || 'Login inválido.';
+          return;
+        }
+
+        // Login OK → mostra área do QR e abre SSE
+        qrArea.classList.remove('hidden');
+        status.textContent = '⌛ Aguardando QR...';
+
+        // Evita abrir múltiplas conexões
+        if (evtSource) {
+          evtSource.close();
+        }
+
+        evtSource = new EventSource('/login');
+
+        evtSource.onmessage = (event) => {
+          if (event.data === 'ready') {
+            status.textContent = '✅ Bot conectado com sucesso! Redirecionando...';
+            // Redireciona para dashboard (ajuste o caminho se necessário)
+            setTimeout(() => {
+              window.location.href = '/dashboard.html';
+            }, 1000);
+          } else if (event.data === 'disconnected') {
+            status.textContent = '⚠️ Bot desconectado. Gere um novo QR.';
+          } else if (event.data === 'aguardando') {
+            status.textContent = '⌛ Aguardando QR...';
+          } else {
+            // É a imagem base64 do QR
+            qrImg.src = event.data;
+            status.textContent = '📲 Escaneie o QR Code no WhatsApp';
+          }
+        };
+
+        evtSource.onerror = () => {
+          status.textContent = '⚠️ Erro na conexão com o servidor de eventos.';
+        };
+
+      } catch (err) {
+        msg.textContent = 'Erro ao conectar. Tente novamente.';
+      }
+    });
+  </script>
+</body>
+</html>

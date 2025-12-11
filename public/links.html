@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Gerar Link WhatsApp</title>
+
+  <!-- Tailwind -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- QRCode -->
+  <script src="https://cdn.jsdelivr.net/npm/qrcode/build/qrcode.min.js"></script>
+
+  <style>
+    /* --- ESTILO DA JANELA WHATSAPP --- */
+    .wa-window {
+      width: 340px;
+      height: 520px;
+      background: #efeae2;
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border: 1px solid #bcbcbc33;
+    }
+    .wa-header {
+      background: #075e54;
+      padding: 14px;
+      color: #fff;
+      font-weight: bold;
+    }
+    .wa-body {
+      flex: 1;
+      padding: 12px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .wa-bubble {
+      background: #3cdb20;
+      padding: 10px 14px;
+      border-radius: 12px;
+      max-width: 80%;
+      align-self: flex-end;
+      font-size: 15px;
+      line-height: 1.4;
+      word-break: break-word;
+    }
+  </style>
+
+</head>
+<body class="bg-gray-900 text-white">
+
+  <div class="max-w-6xl mx-auto mt-10 p-6 rounded-xl shadow-xl flex gap-8">
+
+    <!-- BLOCO ESQUERDA -->
+    <div class="flex-1 bg-gray-800 p-6 rounded-xl">
+
+      <h1 class="text-2xl font-bold mb-4">Gerador de Links WhatsApp</h1>
+
+      <!-- CÓDIGO DE PAÍS -->
+      <div class="mb-4">
+        <label class="block mb-1 font-medium">Código do País</label>
+        <select id="codigoPais" class="w-full p-3 rounded bg-gray-700 text-white">
+
+          <option value="55">🇧🇷 Brasil (+55)</option>
+          <option value="351">🇵🇹 Portugal (+351)</option>
+          <option value="56">🇨🇱 Chile (+56)</option>
+          <option value="1">🇺🇸 EUA (+1)</option>
+          <option value="44">🇬🇧 Reino Unido (+44)</option>
+          <option value="34">🇪🇸 Espanha (+34)</option>
+          <option value="972">🇮🇱 Israel (+972)</option>
+          <option value="81">🇯🇵 Japão (+81)</option>
+
+        </select>
+      </div>
+
+      <!-- NÚMERO -->
+      <div class="mb-4">
+        <label class="block mb-1 font-medium">Número (sem código do país)</label>
+        <input id="numero" type="text" placeholder="81999999999"
+              class="w-full p-3 rounded bg-gray-700 text-white">
+      </div>
+
+      <!-- CAIXA MENSAGEM -->
+      <div class="mb-2 font-medium">Mensagem</div>
+
+      <!-- BOTÕES DE FORMATAÇÃO -->
+      <div class="flex flex-wrap gap-2 mb-3">
+        <button onclick="formatar('bold')" class="bg-gray-600 px-3 py-1 rounded hover:bg-gray-500 font-bold">B</button>
+        <button onclick="formatar('italic')" class="bg-gray-600 px-3 py-1 rounded hover:bg-gray-500 italic">I</button>
+        <button onclick="formatar('underline')" class="bg-gray-600 px-3 py-1 rounded hover:bg-gray-500 underline">S</button>
+        <button onclick="formatar('strike')" class="bg-gray-600 px-3 py-1 rounded hover:bg-gray-500 line-through">abc</button>
+        <button onclick="formatar('mono')" class="bg-gray-600 px-3 py-1 rounded hover:bg-gray-500">`code`</button>
+      </div>
+
+      <textarea id="mensagem" rows="4"
+                oninput="atualizarPreview()"
+                class="w-full p-3 rounded bg-gray-700 text-white"
+                placeholder="Digite a mensagem..."></textarea>
+
+      <button onclick="gerarLink()"
+              class="w-full bg-green-500 hover:bg-green-600 p-3 rounded text-black font-bold mt-4">
+        Gerar Link
+      </button>
+
+      <!-- RESULTADOS -->
+      <div id="resultado" class="mt-6 hidden">
+
+        <h2 class="text-xl font-bold mb-2">Link Gerado:</h2>
+        <div class="bg-gray-700 p-3 rounded break-all" id="linkGerado"></div>
+
+        <button onclick="copiarLink()"
+                class="mt-3 bg-blue-500 hover:bg-blue-600 p-2 rounded font-bold">
+          Copiar Link
+        </button>
+
+        <!-- QR CODE -->
+        <h2 class="text-xl font-bold mt-6 mb-2">QR Code:</h2>
+        <div id="qrcode" class="bg-white p-4 rounded inline-block"></div>
+
+        <!-- BOTÃO HTML -->
+        <h2 class="text-xl font-bold mt-6 mb-2">Botão HTML pronto:</h2>
+        <div class="bg-gray-700 p-3 rounded break-all text-sm" id="botaoHtml"></div>
+
+        <button onclick="copiarBotaoHtml()"
+                class="mt-3 bg-yellow-500 hover:bg-yellow-600 p-2 rounded font-bold text-black">
+          Copiar Botão HTML
+        </button>
+
+      </div>
+
+    </div>
+
+    <!-- BLOCO DIREITA — PRÉ-VISUALIZAÇÃO WHATSAPP -->
+    <div class="min-w-[360px]">
+
+      <h2 class="text-xl font-bold mb-3">Pré-visualização:</h2>
+
+      <div class="wa-window shadow-xl">
+
+        <div class="wa-header" id="waHeader">
+          Pré-visualização
+        </div>
+
+        <div class="wa-body">
+          <div id="previewBubble" class="wa-bubble">
+            Sua mensagem aparecerá aqui...
+          </div>
+        </div>
+
+      </div>
+  </div>
+  <div><a href="/dashboard.html" class="text-sm text-blue-400 hover:underline">⬅️ Voltar</a></div>
+    </div>
+
+  <!-- SCRIPT INTERNO -->
+  <script>
+
+    // Formatação WhatsApp
+    function formatar(tipo) {
+      const textarea = document.getElementById("mensagem");
+      const inicio = textarea.selectionStart;
+      const fim = textarea.selectionEnd;
+      const textoSelecionado = textarea.value.substring(inicio, fim);
+
+      let inserido = "";
+
+      switch (tipo) {
+        case 'bold':      inserido = `*${textoSelecionado}*`; break;
+        case 'italic':    inserido = `_${textoSelecionado}_`; break;
+        case 'underline': inserido = `~${textoSelecionado}~`; break;
+        case 'strike':    inserido = `-${textoSelecionado}-`; break;
+        case 'mono':      inserido = `\`${textoSelecionado}\``; break;
+      }
+
+      textarea.value =
+        textarea.value.substring(0, inicio) +
+        inserido +
+        textarea.value.substring(fim);
+
+      textarea.focus();
+      atualizarPreview();
+    }
+
+    function atualizarPreview() {
+      const msg = document.getElementById("mensagem").value;
+
+      let preview = msg
+        .replace(/\*(.*?)\*/g, "<b>$1</b>")
+        .replace(/_(.*?)_/g, "<i>$1</i>")
+        .replace(/~(.*?)~/g, "<u>$1</u>")
+        .replace(/-(.*?)-/g, "<s>$1</s>")
+        .replace(/`(.*?)`/g, "<code class='bg-gray-900 px-1 rounded'>$1</code>")
+        .replace(/\n/g, "<br>");
+
+      document.getElementById("previewBubble").innerHTML =
+        preview || "Sua mensagem aparecerá aqui...";
+    }
+
+    async function gerarLink() {
+      const codigoPais = document.getElementById("codigoPais").value;
+      const numero = document.getElementById("numero").value;
+      const mensagem = document.getElementById("mensagem").value;
+
+      if (!numero || !mensagem) {
+        alert("Preencha o número e a mensagem!");
+        return;
+      }
+
+      const numeroCompleto = codigoPais + numero.replace(/\D/g, "");
+
+      const resposta = await fetch('/links/gerar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ numero: numeroCompleto, mensagem })
+      });
+
+      const data = await resposta.json();
+      document.getElementById("resultado").classList.remove("hidden");
+
+      document.getElementById("linkGerado").textContent = data.link;
+
+      // QR CODE
+      document.getElementById("qrcode").innerHTML = "";
+      QRCode.toCanvas(data.link, { width: 180 }, function (err, canvas) {
+        document.getElementById("qrcode").appendChild(canvas);
+      });
+
+      // BOTÃO HTML
+      const html = `<a href="${data.link}" target="_blank" style="background:#25D366;padding:10px 18px;border-radius:6px;color:white;font-weight:bold;text-decoration:none;">📱 Falar no WhatsApp</a>`;
+      document.getElementById("botaoHtml").textContent = html;
+    }
+
+    function copiarLink() {
+      navigator.clipboard.writeText(document.getElementById("linkGerado").textContent);
+      alert("Link copiado!");
+    }
+
+    function copiarBotaoHtml() {
+      navigator.clipboard.writeText(document.getElementById("botaoHtml").textContent);
+      alert("Botão HTML copiado!");
+    }
+
+  </script>
+
+</body>
+</html>
