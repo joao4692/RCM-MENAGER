@@ -174,11 +174,13 @@ const mensagemRoute = require('./routes/mensagens');
 const leadsRoute = require('./routes/leads');
 const chatbotRoute = require('./routes/chatbot');
 const chatbotRunner = require("./services/chatbotRunner");
+const statusRoutes = require("./routes/status")(getClient);
 
 app.use('/disparos', disparos.router);
 app.use('/chatbot', chatbotRoute);
 app.use('/', diagnosticoRoute(getClient, () => clientPronto));
 app.use('/', pagesRoute);
+app.use("/api", statusRoutes);
 
 // 🔑 Login recebe getClient e ligarBot
 app.use('/login', loginRoute(() => client, ligarBot));

@@ -317,6 +317,32 @@
       <button class="btn-secondary btn-block" id="btnCarregarExemplo">Carregar fluxo de exemplo</button>
     </div>
 
+    <!-- BOTÃO VOLTAR AO MENU -->
+<div class="text-center my-4">
+  <a href="/dashboard.html" 
+     class="btn btn-lg btn-gradient px-5 py-3 fw-bold shadow">
+    ⬅️ Voltar ao Menu
+  </a>
+</div>
+
+<style>
+  /* Estilo moderno com gradiente */
+  .btn-gradient {
+    background: linear-gradient(135deg, #0d6efd, #20c997);
+    color: #fff;
+    border: none;
+    border-radius: 50px;
+    transition: all 0.3s ease;
+  }
+  .btn-gradient:hover {
+    background: linear-gradient(135deg, #20c997, #0d6efd);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 12px rgba(0,0,0,0.25);
+    color: #fff;
+  }
+</style>
+
+
     <div class="section">
       <h3>Fluxos salvos</h3>
       <div class="fluxos-list" id="fluxosList"></div>
@@ -383,7 +409,10 @@
       </div>
       <div id="qrcode"></div>
       <button class="btn-secondary btn-block" id="btnGerarQR">Gerar/Atualizar QR</button>
+
     </div>
+
+    
 
     <div class="section">
       <h3>Bloco selecionado</h3>
@@ -429,6 +458,8 @@
     </div>
   </div>
 </div>
+
+
 
 <div id="toast" class="toast"></div>
 
