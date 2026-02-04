@@ -1,12 +1,13 @@
 // db.js
 const { Pool } = require('pg');
+require('dotenv').config();
 
 const pool = new Pool({
-  user: 'postgres',              // usuário do banco
-  host: 'localhost',             // se o banco está na sua máquina
-  database: 'whatsapp_manager',  // nome do banco
-  password: 'Joao@0606',         // senha do usuário
-  port: 5432,                    // porta padrão do PostgreSQL
+  user: process.env.DB_USER || 'postgres',
+  host: process.env.DB_HOST || 'localhost',
+  database: process.env.DB_NAME || 'whatsapp_manager',
+  password: process.env.DB_PASSWORD,
+  port: process.env.DB_PORT || 5432,
 });
 
 module.exports = pool; // 🔑 exporta direto o pool

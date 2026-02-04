@@ -3,8 +3,21 @@ node_modules/
 .wwebjs_auth/
 .wwebjs_cache/
 
+# Arquivos de ambiente e secrets
+.env
+.env.*
+!.env.example
+
 # Arquivos temporários e enviados
 enviados.json
 
 # Logs e outros temporários
 *.log
+
+# Sessões e uploads
+sessions/
+uploads/
+
+# Arquivos de fluxo e dados sensíveis
+fluxos/
+fluxos_by_numero/
