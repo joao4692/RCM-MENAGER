@@ -234,10 +234,30 @@ document.querySelectorAll('.nav-btn').forEach(b=>{
 
 /* GRUPOS */
 async function atualizarGrupos(){
-  const r=await fetch('/api/grupos');
-  grupos=await r.json();
-  renderGrupos();
-  renderGruposAg();
+  try {
+    console.log('[Grupos] Iniciando atualização de grupos...');
+    
+    // Primeiro, força atualizar grupos no servidor
+    const resAtualizar = await fetch('/api/grupos/atualizar');
+    const dataAtualizar = await resAtualizar.json();
+    
+    console.log('[Grupos] Resposta de atualização:', dataAtualizar);
+    
+    // Depois, busca os grupos atualizados
+    const r = await fetch('/api/grupos');
+    grupos = await r.json();
+    
+    console.log(`[Grupos] ${grupos.length} grupos carregados`);
+    
+    renderGrupos();
+    renderGruposAg();
+    
+    // Mostrar alerta com número de grupos
+    alert(`✅ Grupos atualizados!\n${grupos.length} grupos carregados.`);
+  } catch (err) {
+    console.error('[Grupos] Erro ao atualizar:', err);
+    alert('❌ Erro ao atualizar grupos. Verifique o console.');
+  }
 }
 function renderGrupos(){
   listaGrupos.innerHTML='';

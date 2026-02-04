@@ -53,7 +53,38 @@ module.exports = (getClient, gruposStore, isClientPronto) => {
     let chats = [];
 
     try {
-      chats = await client.getChats();
+      console.log("[Grupos] Iniciando getChats() com timeout de 90s...");
+      
+      // Buscar chats com timeout de 90 segundos
+      const chatsPromise = client.getChats();
+      const timeoutPromise = new Promise((_, reject) => 
+        setTimeout(() => reject(new Error('Timeout')), 90000)
+      );
+      
+      chats = await Promise.race([chatsPromise, timeoutPromise]);
+      
+      console.log(`[Grupos] Total de chats retornados: ${chats.length}`);
+      
+      // Se retornar muito poucos grupos, tentar novamente após 5s
+      let gruposCount = (chats?.filter(c => c?.isGroup) || []).length;
+      if (gruposCount < 100 && gruposCount > 0) {
+        console.warn(`⚠️ [Grupos] Apenas ${gruposCount} grupos na 1ª tentativa. Tentando novamente em 5s...`);
+        
+        await new Promise(resolve => setTimeout(resolve, 5000));
+        
+        try {
+          const chatsRetry = await Promise.race([
+            client.getChats(),
+            new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout')), 60000))
+          ]);
+          gruposCount = (chatsRetry?.filter(c => c?.isGroup) || []).length;
+          console.log(`[Grupos] 2ª tentativa: ${gruposCount} grupos`);
+          chats = chatsRetry; // Use the retry result
+        } catch (retryErr) {
+          console.warn(`⚠️ [Grupos] 2ª tentativa falhou: ${retryErr.message}`);
+        }
+      }
+      
     } catch (err) {
       console.error('❌ [GRUPOS] Erro crítico em getChats:', err.message);
 

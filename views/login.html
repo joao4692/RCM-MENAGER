@@ -125,23 +125,41 @@
           const statusRes = await fetch('/api/status', { credentials: 'include' });
           const statusData = await statusRes.json();
 
-          if (statusData.conectado && statusData.status === 'ok') {
+          if (statusData.conectado && statusData.clientPronto) {
+            // Bot conectado e pronto
             updateProgress(100, 'Conectado! Redirecionando...');
             setTimeout(() => window.location.href = '/dashboard', 500);
             return true;
           } else if (statusData.status === 'carregando') {
+            // Bot carregando, aguardar sincronização
             updateProgress(50, 'WhatsApp carregando... Aguarde.');
-            // Iniciar SSE para receber atualizações do QR/status
             startSSEConnection();
             return true;
           } else {
-            // Sessão existe mas WhatsApp não está conectado - precisa escanear QR
-            updateProgress(60, 'Aguardando conexão WhatsApp...');
-            hideAutoConnect();
-            qrArea.classList.remove('hidden');
-            status.textContent = '⌛ Aguardando QR...';
-            startSSEConnection();
-            return true;
+            // Sessão existe mas WhatsApp não está conectado
+            // Tentar ligar bot automaticamente
+            updateProgress(60, 'Iniciando WhatsApp...');
+            try {
+              const botRes = await fetch('/bot/ligar', {
+                method: 'POST',
+                credentials: 'include'
+              });
+              const botData = await botRes.json();
+              console.log('[AutoConnect] Bot ligado:', botData);
+              
+              updateProgress(70, 'Aguardando QR Code...');
+              hideAutoConnect();
+              qrArea.classList.remove('hidden');
+              status.textContent = '⌛ Aguardando QR...';
+              startSSEConnection();
+              return true;
+            } catch (err) {
+              console.error('[AutoConnect] Erro ao ligar bot:', err);
+              // Se falhar, mostrar formulário de login
+              updateProgress(100, 'Faça login para continuar.');
+              setTimeout(hideAutoConnect, 800);
+              return false;
+            }
           }
         }
 
@@ -170,16 +188,54 @@
           evtSource = null;
         }
       }, 180000); // 3 minutos
+      
+      // Polling: verificar a cada 2 segundos se o bot está pronto
+      let pollInterval = setInterval(async () => {
+        try {
+          const statusRes = await fetch('/api/status', { credentials: 'include' });
+          const statusData = await statusRes.json();
+          
+          if (statusData.conectado && statusData.clientPronto) {
+            console.log('[Polling] Bot pronto! Redirecionando...');
+            clearTimeout(readyTimeout);
+            clearInterval(pollInterval);
+            if (evtSource) {
+              evtSource.close();
+              evtSource = null;
+            }
+            hideAutoConnect();
+            status.textContent = '✅ Bot conectado com sucesso! Redirecionando...';
+            setTimeout(() => {
+              window.location.href = '/dashboard';
+            }, 500);
+          }
+        } catch (err) {
+          console.error('[Polling] Erro:', err);
+        }
+      }, 2000);
+      
+      // Cancelar polling se a conexão SSE fechar
+      evtSource.onopen = () => {
+        console.log('[SSE] Conexão aberta');
+      };
 
       evtSource.onmessage = (event) => {
         console.log('[SSE] Mensagem recebida:', event.data.substring(0, 100));
         
         if (event.data === 'ready') {
           clearTimeout(readyTimeout);
+          clearInterval(pollInterval);
+          console.log('[SSE] Bot pronto! Redirecionando para dashboard...');
           hideAutoConnect();
-          qrArea.classList.remove('hidden');
           status.textContent = '✅ Bot conectado com sucesso! Redirecionando...';
-          setTimeout(() => window.location.href = '/dashboard', 900);
+          // Aguardar um pouco para garantir que a sessão foi salva no servidor
+          setTimeout(() => {
+            if (evtSource) {
+              evtSource.close();
+              evtSource = null;
+            }
+            window.location.href = '/dashboard';
+          }, 1000);
 
         } else if (event.data === 'authenticated') {
           hideAutoConnect();
@@ -195,6 +251,7 @@
           status.textContent = `🔄 Sincronizando: ${percent}% - ${message}`;
           
         } else if (event.data === 'disconnected') {
+          clearInterval(pollInterval);
           hideAutoConnect();
           qrArea.classList.remove('hidden');
           status.textContent = '⚠️ Bot desconectado. Gere um novo QR.';

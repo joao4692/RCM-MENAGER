@@ -146,29 +146,71 @@ function criarClient() {
     }
 
     // 📦 CARREGAR GRUPOS (com timeout e melhor tratamento de erro)
-    if (client && typeof client.getChats === 'function') {
-      const chatsTimeout = setTimeout(() => {
-        console.warn("⚠️ Timeout ao carregar chats (30s). Pulando carregamento de grupos.");
-        gruposStore.lista = [];
-      }, 30000);
+    // Aguardar 10 segundos antes de tentar carregar grupos (WhatsApp precisa sincronizar)
+    setTimeout(async () => {
+      if (client && typeof client.getChats === 'function') {
+        const chatsTimeout = setTimeout(() => {
+          console.warn("⚠️ Timeout ao carregar chats (60s). Pulando carregamento de grupos.");
+          gruposStore.lista = [];
+        }, 60000);
 
-      client.getChats()
-        .then(chats => {
+        try {
+          console.log("[Carregamento] Iniciando getChats() com timeout de 60s...");
+          const chats = await Promise.race([
+            client.getChats(),
+            new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout')), 60000))
+          ]);
+          
           clearTimeout(chatsTimeout);
+          
           if (chats && Array.isArray(chats)) {
-            gruposStore.lista = chats.filter(c => c?.isGroup);
+            console.log(`📊 Total de chats carregados: ${chats.length}`);
+            
+            // Debug: mostrar tipos de chat
+            let dms = 0, grupos = 0;
+            chats.forEach(c => {
+              if (c?.isGroup) grupos++;
+              else dms++;
+            });
+            console.log(`  └─ DMs: ${dms}, Grupos: ${grupos}`);
+            
+            const gruposFiltered = chats.filter(c => c?.isGroup);
+            gruposStore.lista = gruposFiltered;
             console.log(`📦 ${gruposStore.lista.length} grupo(s) carregados com sucesso.`);
           } else {
             gruposStore.lista = [];
-            console.warn("⚠️ getChats retornou dados inválidos");
+            console.warn("⚠️ getChats retornou dados inválidos:", typeof chats, Array.isArray(chats));
           }
-        })
-        .catch(err => {
+        } catch (err) {
           clearTimeout(chatsTimeout);
-          console.error("❌ Erro ao carregar grupos:", err?.message || err?.toString() || 'Erro desconhecido');
-          gruposStore.lista = [];
-        });
-    }
+          const errorMsg = err?.message || err?.toString() || 'Erro desconhecido';
+          console.error(`❌ Erro ao carregar chats: ${errorMsg}`);
+          
+          // Se for erro 't', tentar novamente após 5 segundos
+          if (errorMsg === 't') {
+            console.warn("⚠️ WhatsApp ainda sincronizando (erro 't'). Tentando novamente em 5s...");
+            setTimeout(async () => {
+              if (client && typeof client.getChats === 'function') {
+                try {
+                  const chats = await client.getChats();
+                  if (chats && Array.isArray(chats)) {
+                    console.log(`📊 Total de chats (2ª tentativa): ${chats.length}`);
+                    gruposStore.lista = chats.filter(c => c?.isGroup);
+                    console.log(`📦 ${gruposStore.lista.length} grupo(s) carregados com sucesso (2ª tentativa).`);
+                  }
+                } catch (err2) {
+                  console.warn("⚠️ Grupos não disponíveis ainda. Use 'Ligar Bot' para recarregar.");
+                  gruposStore.lista = [];
+                }
+              }
+            }, 5000);
+          } else {
+            console.error("❌ Erro ao carregar grupos:", errorMsg);
+            gruposStore.lista = [];
+          }
+        }
+      }
+    }, 10000); // Delay de 10 segundos
   });
 
   // ===================================================
@@ -209,6 +251,33 @@ function ligarBot() {
       console.log("[Bot] Reativando bot com cliente existente...");
       botAtivo = true;
       clientPronto = true;
+      
+      // Recarregar grupos ao reativar
+      if (client && typeof client.getChats === 'function') {
+        const chatsTimeout = setTimeout(() => {
+          console.warn("⚠️ Timeout ao recarregar grupos (60s).");
+          gruposStore.lista = [];
+        }, 60000);
+
+        client.getChats()
+          .then(chats => {
+            clearTimeout(chatsTimeout);
+            if (chats && Array.isArray(chats)) {
+              const grupos = chats.filter(c => c?.isGroup);
+              gruposStore.lista = grupos;
+              console.log(`📦 ${gruposStore.lista.length} grupo(s) recarregados com sucesso.`);
+            } else {
+              gruposStore.lista = [];
+              console.warn("⚠️ getChats retornou dados inválidos ao recarregar");
+            }
+          })
+          .catch(err => {
+            clearTimeout(chatsTimeout);
+            const errorMsg = err?.message || err?.toString() || 'Erro desconhecido';
+            console.error("❌ Erro ao recarregar grupos:", errorMsg);
+            gruposStore.lista = [];
+          });
+      }
     } else {
       // Criar novo cliente
       criarClient();
@@ -330,7 +399,8 @@ app.use('/bot', botRoute(
   getClient,
   isAtivo,
   () => clientPronto,
-  limparSessao
+  limparSessao,
+  gruposStore
 ));
 
 app.use('/api/grupos', gruposRoute(getClient, gruposStore, () => clientPronto));

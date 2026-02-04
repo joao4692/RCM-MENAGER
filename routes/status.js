@@ -10,6 +10,7 @@ module.exports = (getClient) => {
       return res.json({
         status: "desconectado",
         conectado: false,
+        clientPronto: false,
         totalChats: 0,
         totalGrupos: 0,
         mensagem: "Cliente WhatsApp não iniciado"
@@ -23,6 +24,7 @@ module.exports = (getClient) => {
       return res.json({
         status: "carregando",
         conectado: false,
+        clientPronto: false,
         totalChats: 0,
         totalGrupos: 0,
         mensagem: "Cliente WhatsApp carregando... Aguarde sincronização."
@@ -35,6 +37,7 @@ module.exports = (getClient) => {
         return res.json({
           status: "carregando",
           conectado: false,
+          clientPronto: false,
           totalChats: 0,
           totalGrupos: 0,
           mensagem: "Cliente ainda não possui método getChats disponível"
@@ -54,6 +57,7 @@ module.exports = (getClient) => {
         return res.json({
           status: "carregando",
           conectado: false,
+          clientPronto: false,
           totalChats: 0,
           totalGrupos: 0,
           mensagem: "Chats ainda estão sincronizando"
@@ -65,6 +69,7 @@ module.exports = (getClient) => {
       res.json({
         status: "ok",
         conectado: true,
+        clientPronto: true,
         totalChats: chats.length,
         totalGrupos: grupos.length,
         info: {
@@ -74,13 +79,33 @@ module.exports = (getClient) => {
         }
       });
     } catch (err) {
-      // Evitar logs repetidos de erros de inicialização
-      if (!err.message?.includes('Timeout') && !err.message?.includes('detached') && !err.message?.includes('destroyed')) {
-        console.error("Erro ao buscar status:", err.message);
+      // Capturar o erro 't' genérico e outros erros de sincronização
+      const errorMsg = err?.message || String(err) || 'Erro desconhecido';
+      
+      // Erros comuns durante inicialização/sincronização - não logar
+      const ignoredErrors = ['Timeout', 'detached', 'destroyed', 't', 'Target closed', 'Execution context'];
+      const shouldLog = !ignoredErrors.some(e => errorMsg.includes(e));
+      
+      if (shouldLog) {
+        console.error("Erro ao buscar status:", errorMsg);
       }
+      
+      // Se for erro 't' ou similar, retornar status de carregamento
+      if (errorMsg === 't' || errorMsg.includes('context') || errorMsg.includes('Target')) {
+        return res.json({
+          status: "carregando",
+          conectado: false,
+          clientPronto: false,
+          totalChats: 0,
+          totalGrupos: 0,
+          mensagem: "WhatsApp ainda sincronizando, aguarde..."
+        });
+      }
+      
       res.json({
         status: "erro",
         conectado: false,
+        clientPronto: false,
         totalChats: 0,
         totalGrupos: 0,
         mensagem: "Erro ao buscar informações. Cliente pode não estar pronto."

@@ -366,6 +366,9 @@
           <button class="btn-control" id="btnStart" onclick="ligarBot()" title="Ligar o bot"><i class="bi bi-play-fill" aria-hidden="true"></i><span>Ligar</span></button>
           <button class="btn-control" id="btnStop" onclick="desligarBot()" title="Desligar o bot"><i class="bi bi-stop-fill" aria-hidden="true"></i><span>Desligar</span></button>
         </div>
+        <div class="action-row" style="display:flex;gap:8px;margin-bottom:8px">
+          <button class="btn-control" id="btnRefresh" onclick="atualizarDados()" title="Forçar atualização de grupos e chats"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i><span>Atualizar Dados</span></button>
+        </div>
 
         <div class="action-row" style="display:flex;gap:8px">
           <button class="btn-control btn-logout" id="btnLogout" onclick="deslogarBot()" title="Encerrar sessão"><i class="bi bi-box-arrow-right" aria-hidden="true"></i><span>Logout</span></button>
@@ -566,9 +569,35 @@
       }
     }
 
+    // Forçar atualização de grupos e chats
+    async function atualizarDados() {
+      try {
+        showLoader();
+        console.log('[Dashboard] Atualizando dados...');
+        const res = await fetch('/bot/atualizar-dados', { 
+          method: 'POST', 
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' }
+        });
+        const data = await res.json();
+        hideLoader();
+        
+        if (data.ok) {
+          alert(`✅ Dados atualizados!\n${data.totalGrupos} grupos carregados.`);
+          await atualizarKPIs(); // Atualizar KPIs também
+        } else {
+          alert('⚠️ ' + (data.error || 'Erro ao atualizar dados'));
+        }
+      } catch(e) {
+        hideLoader();
+        console.error('[Dashboard] Erro ao atualizar dados:', e);
+        alert('❌ Erro ao atualizar dados. Verifique o console.');
+      }
+    }
+
     // Expose helpers for external scripts if necessary
     window.rcm = {
-      atualizarKPIs, ligarBot, desligarBot, deslogarBot, toggleTheme
+      atualizarKPIs, ligarBot, desligarBot, deslogarBot, toggleTheme, atualizarDados
     };
   </script>
 
