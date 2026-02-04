@@ -27,7 +27,7 @@ try {
         try {
           if (
             !chat?.isGroup ||
-            !chat?.id ||
+            !chat?.id |
             typeof chat.id._serialized !== 'string'
           ) continue;
 

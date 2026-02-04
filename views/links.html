@@ -9,6 +9,7 @@
 
   <!-- QRCode -->
   <script src="https://cdn.jsdelivr.net/npm/qrcode/build/qrcode.min.js"></script>
+  
 
   <style>
     /* --- ESTILO DA JANELA WHATSAPP --- */
@@ -151,7 +152,7 @@
 
       </div>
   </div>
-  <div><a href="/dashboard.html" class="text-sm text-blue-400 hover:underline">⬅️ Voltar</a></div>
+  <div><a href="/dashboard"  class="text-sm text-blue-400 hover:underline">⬅️ Voltar</a></div>
     </div>
 
   <!-- SCRIPT INTERNO -->
@@ -243,6 +244,11 @@
     }
 
   </script>
+
+<script src="/scripts/app-functions.js"></script>                  <!-- suas funções globais -->
+<script src="/scripts/convert-onclick-runtime.js"></script>       <!-- converte onclick -> data-action -->
+<script src="/scripts/global-onclick-handler.js"></script>        <!-- delegador que lê data-action -->
+
 
 </body>
 </html>

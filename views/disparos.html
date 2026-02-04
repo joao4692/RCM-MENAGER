@@ -6,6 +6,7 @@
 <title>Dashboard Disparos WhatsApp</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
 </head>
 <body class="bg-gray-100 flex">
 
@@ -19,7 +20,7 @@
       <button class="sidebar-btn py-2 px-3 rounded" data-tab="historico">Histórico</button>
       <!-- BOTÃO VOLTAR AO MENU -->
 <div class="text-center my-4">
-  <a href="/dashboard.html" 
+  <a href="/dashboard"   
      class="btn btn-lg btn-gradient px-5 py-3 fw-bold shadow">
     ⬅️ Voltar ao Menu
   </a>
@@ -476,6 +477,11 @@
   window.pararLista = pararLista;
   window.excluirLista = excluirLista;
 </script>
+
+<script src="/scripts/app-functions.js"></script>                  <!-- suas funções globais -->
+<script src="/scripts/convert-onclick-runtime.js"></script>       <!-- converte onclick -> data-action -->
+<script src="/scripts/global-onclick-handler.js"></script>        <!-- delegador que lê data-action -->
+
 
 </body>
 </html>

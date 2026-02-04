@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Botzap • Sistema</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<script src="https://cdn.tailwindcss.com"></script>
+
+<style>
+:root{--tpl-color:#2563eb}
+.tpl-bg{background:var(--tpl-color)}
+::-webkit-scrollbar{width:8px}
+::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#2563eb,#1e40af);border-radius:8px}
+</style>
+</head>
+
+<body class="bg-slate-900 text-slate-200 h-screen overflow-hidden">
+
+<div class="flex h-full">
+
+<!-- ================= SIDEBAR ================= -->
+<aside class="w-72 bg-slate-950 border-r border-slate-800 flex flex-col">
+  <div class="p-5 border-b border-slate-800">
+    <h1 class="text-xl font-bold text-blue-500">Botzap</h1>
+    <p class="text-xs text-slate-500">Painel</p>
+  </div>
+
+  <nav class="flex-1 p-4 space-y-2 text-sm">
+    <button data-view="grupos" class="nav-btn w-full text-left px-4 py-3 rounded-xl bg-blue-600/10 text-blue-400">👥 Grupos</button>
+    <button data-view="agendamento" class="nav-btn w-full text-left px-4 py-3 rounded-xl hover:bg-slate-800">⏰ Agendamento</button>
+    <button data-view="diagnostico" class="nav-btn w-full text-left px-4 py-3 rounded-xl hover:bg-slate-800">🛠 Diagnóstico</button>
+    <button data-view="log" class="nav-btn w-full text-left px-4 py-3 rounded-xl hover:bg-slate-800">📜 Log</button>
+
+    
+  </nav>
+
+
+  <!-- BOTÃO VOLTAR AO MENU -->
+<div class="text-center my-4">
+  <a href="/dashboard" 
+     class="btn btn-lg btn-gradient px-5 py-3 fw-bold shadow">
+    ⬅️ Voltar ao Menu
+  </a>
+</div>
+</aside>
+
+<style>
+  /* Estilo moderno com gradiente */
+  .btn-gradient {
+    background: linear-gradient(135deg, #0d6efd, #20c997);
+    color: #fff;
+    border: none;
+    border-radius: 50px;
+    transition: all 0.3s ease;
+  }
+  .btn-gradient:hover {
+    background: linear-gradient(135deg, #20c997, #0d6efd);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 12px rgba(0,0,0,0.25);
+    color: #fff;
+  }
+</style>
+
+<!-- ================= MAIN ================= -->
+<main class="flex-1 overflow-y-auto p-6 space-y-6">
+
+<!-- ================= GRUPOS ================= -->
+<section id="view-grupos" class="view space-y-6">
+
+<div class="bg-slate-800 rounded-2xl p-5">
+  <div class="flex justify-between mb-3">
+    <h3 class="font-bold text-blue-400">Grupos</h3>
+    <span id="contadorSelecionados">0 selecionados</span>
+  </div>
+
+  <input id="buscaGrupo" placeholder="Buscar grupo..."
+    class="w-full mb-3 p-3 rounded-xl bg-slate-900 border border-slate-700">
+
+  <div id="listaGrupos"
+    class="grid md:grid-cols-2 xl:grid-cols-3 gap-3 max-h-[260px] overflow-y-auto"></div>
+
+  <button onclick="atualizarGrupos()"
+    class="mt-3 px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600">
+    Atualizar grupos
+  </button>
+</div>
+
+<div class="bg-slate-800 rounded-2xl p-5 space-y-4">
+  <label class="flex items-center gap-2">
+    <input type="checkbox" id="usarMentions" class="accent-blue-500">
+    Mencionar todos
+  </label>
+
+  <textarea id="texto" rows="4"
+    class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700"
+    placeholder="Digite a mensagem..."></textarea>
+
+  <div class="flex gap-2 text-xl">
+    <span onclick="addEmoji('🔥')">🔥</span>
+    <span onclick="addEmoji('🚀')">🚀</span>
+    <span onclick="addEmoji('✅')">✅</span>
+  </div>
+
+  <input type="file" id="media"
+    class="p-2 rounded-xl bg-slate-900 border border-slate-700">
+
+  <label class="text-sm">Delay (segundos)</label>
+  <input id="delayEnvio" type="number" min="1" value="3"
+    class="w-32 p-2 rounded-xl bg-slate-900 border border-slate-700">
+
+  <div class="w-full bg-slate-700 rounded-full h-3">
+    <div id="progressEnvio" class="h-3 bg-blue-600 w-0"></div>
+  </div>
+
+  <button onclick="enviarMensagens()"
+    class="w-full py-3 rounded-xl tpl-bg font-bold">
+    Enviar mensagens
+  </button>
+</div>
+</section>
+
+<!-- ================= AGENDAMENTO ================= -->
+<section id="view-agendamento" class="view hidden space-y-6">
+
+<div class="bg-slate-800 rounded-2xl p-5 space-y-4">
+  <h3 class="font-bold text-blue-400">Selecionar grupos</h3>
+
+  <input id="buscaGrupoAgendamento" placeholder="Buscar grupo..."
+    class="w-full p-3 rounded-xl bg-slate-900 border">
+
+  <div id="listaGruposAgendamento"
+    class="grid md:grid-cols-2 xl:grid-cols-3 gap-3 max-h-[220px] overflow-y-auto"></div>
+</div>
+
+<div class="bg-slate-800 rounded-2xl p-5 space-y-4">
+  <h3 class="font-bold text-blue-400">Data e Hora</h3>
+
+  <input type="date" id="agendarData"
+    class="w-full p-2 rounded-xl bg-slate-900 border">
+
+  <input type="time" id="agendarHora"
+    class="w-full p-2 rounded-xl bg-slate-900 border">
+</div>
+
+<div class="bg-slate-800 rounded-2xl p-5 space-y-4">
+  <h3 class="font-bold text-blue-400">Criar Template</h3>
+
+  <input id="tplNome" placeholder="Nome (ex: Reunião)"
+    class="w-full p-2 rounded-xl bg-slate-900 border">
+
+  <textarea id="tplMensagem" rows="3"
+    class="w-full p-3 rounded-xl bg-slate-900 border"
+    placeholder="Mensagem do template"></textarea>
+
+  <input type="file" id="tplMidia"
+    class="p-2 rounded-xl bg-slate-900 border">
+
+  <button onclick="salvarTemplate()"
+    class="px-4 py-2 rounded-xl bg-blue-600 font-bold">
+    Salvar template
+  </button>
+</div>
+
+<div class="bg-slate-800 rounded-2xl p-5 space-y-3">
+  <label>Usar template</label>
+  <select id="selectTemplate"
+    class="w-full p-2 rounded-xl bg-slate-900 border"
+    onchange="aplicarTemplate()">
+    <option value="">Selecione</option>
+  </select>
+
+  <textarea id="textoAgendado" rows="4"
+    class="w-full p-3 rounded-xl bg-slate-900 border"
+    placeholder="Mensagem agendada"></textarea>
+
+  <input type="file" id="mediaAgendada"
+    class="p-2 rounded-xl bg-slate-900 border">
+
+  <label class="text-sm">Delay</label>
+  <input id="delayAgendamento" type="number" min="1" value="3"
+    class="w-32 p-2 rounded-xl bg-slate-900 border">
+
+  <button onclick="agendarMensagens()"
+    class="w-full py-3 rounded-xl bg-blue-600 font-bold">
+    Criar agendamento
+  </button>
+</div>
+</section>
+
+<!-- ================= DIAGNOSTICO ================= -->
+<section id="view-diagnostico" class="view hidden space-y-6">
+<div class="bg-slate-800 rounded-2xl p-5 space-y-4">
+  <div class="flex justify-between">
+    <h3 class="font-bold text-blue-400">Diagnóstico</h3>
+    <button onclick="executarDiagnostico()"
+      class="px-4 py-2 rounded-xl bg-blue-600">Executar</button>
+  </div>
+
+  <div id="diagnosticoLista" class="space-y-2"></div>
+
+  <h4 class="text-red-400 font-semibold">Grupos ignorados</h4>
+  <ul id="gruposIgnorados" class="text-sm"></ul>
+</div>
+</section>
+
+<!-- ================= LOG ================= -->
+<section id="view-log" class="view hidden">
+<div class="bg-slate-800 rounded-2xl p-5">
+  <h3 class="font-bold text-blue-400">Log</h3>
+  <ul id="log" class="text-sm space-y-1"></ul>
+</div>
+</section>
+
+</main>
+</div>
+
+<script>
+let grupos=[],selecionados=[],selecionadosAg=[],ignorados=[],templates=[];
+
+/* INIT */
+window.onload=async()=>{
+  await atualizarGrupos();
+  document.querySelector('[data-view="grupos"]').click();
+};
+
+/* MENU */
+document.querySelectorAll('.nav-btn').forEach(b=>{
+  b.onclick=()=>{
+    document.querySelectorAll('.view').forEach(v=>v.classList.add('hidden'));
+    document.getElementById('view-'+b.dataset.view).classList.remove('hidden');
+  };
+});
+
+/* GRUPOS */
+async function atualizarGrupos(){
+  const r=await fetch('/api/grupos');
+  grupos=await r.json();
+  renderGrupos();
+  renderGruposAg();
+}
+function renderGrupos(){
+  listaGrupos.innerHTML='';
+  grupos.filter(g=>!ignorados.includes(g.id)).forEach(g=>{
+    const d=document.createElement('div');
+    d.className='p-3 border rounded-xl cursor-pointer';
+    d.innerHTML=`<strong>${g.nome}</strong>`;
+    d.onclick=()=>toggleGrupo(g.id,d);
+    listaGrupos.appendChild(d);
+  });
+}
+function renderGrupos(lista = grupos){
+  listaGrupos.innerHTML='';
+
+  lista
+    .filter(g => !ignorados.includes(g.id))
+    .forEach(g=>{
+      const d=document.createElement('div');
+      d.className='p-3 border rounded-xl cursor-pointer';
+      d.innerHTML=`<strong>${g.nome}</strong>`;
+      d.onclick=()=>toggleGrupo(g.id,d);
+      listaGrupos.appendChild(d);
+    });
+}
+
+
+function toggleGrupo(id,el){
+  selecionados.includes(id)
+  ?(selecionados=selecionados.filter(x=>x!==id),el.classList.remove('bg-blue-600/20'))
+  :(selecionados.push(id),el.classList.add('bg-blue-600/20'));
+  contadorSelecionados.innerText=`${selecionados.length} selecionados`;
+}
+function toggleGrupoAg(id,el){
+  selecionadosAg.includes(id)
+  ?(selecionadosAg=selecionadosAg.filter(x=>x!==id),el.classList.remove('bg-blue-600/20'))
+  :(selecionadosAg.push(id),el.classList.add('bg-blue-600/20'));
+}
+
+/* BUSCA */
+buscaGrupo.oninput=e=>{
+  const v=e.target.value.toLowerCase();
+  renderGrupos(grupos.filter(g=>g.nome.toLowerCase().includes(v)));
+};
+buscaGrupoAgendamento.oninput=e=>{
+  const v=e.target.value.toLowerCase();
+  renderGruposAg(grupos.filter(g=>g.nome.toLowerCase().includes(v)));
+};
+
+/* ENVIO */
+function addEmoji(e){texto.value+=e}
+async function enviarMensagens(){
+  let i=0;progressEnvio.style.width='0%';
+  for(const id of selecionados){
+    const f=new FormData();
+    f.append('grupoId',id);
+    f.append('texto',texto.value);
+    f.append('mentions',usarMentions.checked);
+    if(media.files[0])f.append('media',media.files[0]);
+    await fetch('/mensagem',{method:'POST',body:f});
+    i++;progressEnvio.style.width=`${(i/selecionados.length)*100}%`;
+    log.innerHTML+=`<li>Enviado para ${id}</li>`;
+    await new Promise(r=>setTimeout(r,delayEnvio.value*1000));
+  }
+  texto.value='';media.value='';
+}
+
+/* TEMPLATES */
+function salvarTemplate(){
+  templates.push({nome:tplNome.value,msg:tplMensagem.value});
+  const o=document.createElement('option');
+  o.value=templates.length-1;o.textContent=tplNome.value;
+  selectTemplate.appendChild(o);
+  tplNome.value='';tplMensagem.value='';
+}
+function aplicarTemplate(){
+  if(selectTemplate.value==='')return;
+  textoAgendado.value=templates[selectTemplate.value].msg;
+}
+
+/* AGENDAR */
+async function agendarMensagens(){
+  for(const id of selecionadosAg){
+    const f=new FormData();
+    f.append('grupoId',id);
+    f.append('texto',textoAgendado.value);
+    f.append('data',agendarData.value);
+    f.append('hora',agendarHora.value);
+    f.append('delay',delayAgendamento.value);
+    if(mediaAgendada.files[0])f.append('media',mediaAgendada.files[0]);
+    await fetch('/mensagem/agendar',{method:'POST',body:f});
+  }
+  textoAgendado.value='';mediaAgendada.value='';
+}
+
+/* DIAGNOSTICO */
+function executarDiagnostico(){
+  diagnosticoLista.innerHTML='';
+  grupos.filter(g=>!ignorados.includes(g.id)).forEach(g=>{
+    const d=document.createElement('div');
+    d.className='p-2 border rounded flex justify-between';
+    d.innerHTML=`${g.nome}
+      <button onclick="ignorarGrupo('${g.id}')" class="text-red-400">Ignorar</button>`;
+    diagnosticoLista.appendChild(d);
+  });
+}
+function ignorarGrupo(id){
+  ignorados.push(id);
+  gruposIgnorados.innerHTML+=`<li>${id}</li>`;
+  renderGrupos();renderGruposAg();
+}
+</script>
+
+</body>
+</html>

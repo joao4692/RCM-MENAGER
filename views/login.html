@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Login - Botzap</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      background: linear-gradient(135deg, #1e3a8a, #2563eb);
+    }
+    .container {
+      background: rgba(255, 255, 255, 0.9);
+      border-radius: 1rem;
+      padding: 2rem;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+    }
+    h1 {
+      color: #2563eb;
+    }
+    .button {
+      background-color: #2563eb;
+      color: white;
+      font-weight: 600;
+      border-radius: 1rem;
+    }
+    .button:hover {
+      background-color: #1e40af;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex items-center justify-center">
+
+  <div class="container w-full max-w-md">
+    <h1 class="text-3xl font-bold text-center mb-4">Botzap</h1>
+    <p class="text-sm text-gray-600 text-center mb-6">Entre com suas credenciais para iniciar o bot e gerar o QR</p>
+
+    <!-- Área de carregamento automático -->
+    <div id="autoConnectArea" class="hidden">
+      <div class="flex flex-col items-center gap-4">
+        <svg class="w-16 h-16 animate-spin text-blue-600" viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" stroke-opacity="0.25"/>
+          <path d="M4 12a8 8 0 018-8" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+        </svg>
+        <p class="text-lg font-semibold text-gray-700">Conectando ao WhatsApp...</p>
+        <p id="autoConnectStatus" class="text-sm text-gray-600">Verificando sessão salva...</p>
+        <div class="w-full bg-gray-200 rounded-full h-2.5 mt-2">
+          <div id="progressBar" class="bg-blue-600 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Formulário de login -->
+    <form id="loginForm" class="flex flex-col gap-4">
+      <input type="email" id="email" placeholder="Email" class="p-3 rounded text-black" required />
+      <input type="password" id="senha" placeholder="Senha" class="p-3 rounded text-black" required />
+      <button id="submitBtn" type="submit" class="button py-3 rounded font-semibold transition flex items-center justify-center gap-2">
+        <svg id="btnSpinner" class="w-5 h-5 hidden animate-spin" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" stroke-opacity="0.25"/><path d="M4 12a8 8 0 018-8" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>
+        <span id="btnText">Conectar e gerar QR</span>
+      </button>
+    </form>
+
+    <p id="msg" class="mt-4 text-sm text-red-300 text-center"></p>
+
+    <div id="qrArea" class="mt-6 hidden bg-white/5 rounded p-4 text-center">
+      <h2 class="text-lg font-semibold text-teal-200 mb-3">Escaneie o QR Code</h2>
+      <div class="flex flex-col items-center gap-3">
+        <img id="qrImg" class="w-48 h-48 bg-white rounded shadow-lg object-contain" alt="QR Code" />
+        <p id="status" class="text-sm text-gray-200"></p>
+        <button id="cancelBtn" class="mt-2 text-xs text-gray-300 underline">Cancelar / Voltar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById('loginForm');
+    const msg = document.getElementById('msg');
+    const qrArea = document.getElementById('qrArea');
+    const qrImg = document.getElementById('qrImg');
+    const status = document.getElementById('status');
+    const submitBtn = document.getElementById('submitBtn');
+    const btnSpinner = document.getElementById('btnSpinner');
+    const btnText = document.getElementById('btnText');
+    const cancelBtn = document.getElementById('cancelBtn');
+    const autoConnectArea = document.getElementById('autoConnectArea');
+    const autoConnectStatus = document.getElementById('autoConnectStatus');
+    const progressBar = document.getElementById('progressBar');
+
+    let evtSource = null;
+    let progressInterval = null;
+
+    function setLoading(on) {
+      submitBtn.disabled = on;
+      btnSpinner.classList.toggle('hidden', !on);
+      btnText.textContent = on ? 'Conectando...' : 'Conectar e gerar QR';
+    }
+
+    function showAutoConnect() {
+      form.classList.add('hidden');
+      autoConnectArea.classList.remove('hidden');
+    }
+
+    function hideAutoConnect() {
+      autoConnectArea.classList.add('hidden');
+      form.classList.remove('hidden');
+    }
+
+    function updateProgress(percent, message) {
+      if (progressBar) progressBar.style.width = percent + '%';
+      if (autoConnectStatus && message) autoConnectStatus.textContent = message;
+    }
+
+    // Verificar se já está logado ou se há sessão ativa
+    async function checkExistingSession() {
+      try {
+        showAutoConnect();
+        updateProgress(10, 'Verificando sessão...');
+
+        const sessionRes = await fetch('/login/me', { credentials: 'include' });
+        const sessionData = await sessionRes.json();
+
+        if (sessionData.ok) {
+          updateProgress(30, 'Sessão encontrada, verificando WhatsApp...');
+          
+          const statusRes = await fetch('/api/status', { credentials: 'include' });
+          const statusData = await statusRes.json();
+
+          if (statusData.conectado && statusData.status === 'ok') {
+            updateProgress(100, 'Conectado! Redirecionando...');
+            setTimeout(() => window.location.href = '/dashboard', 500);
+            return true;
+          } else if (statusData.status === 'carregando') {
+            updateProgress(50, 'WhatsApp carregando... Aguarde.');
+            // Iniciar SSE para receber atualizações do QR/status
+            startSSEConnection();
+            return true;
+          } else {
+            // Sessão existe mas WhatsApp não está conectado - precisa escanear QR
+            updateProgress(60, 'Aguardando conexão WhatsApp...');
+            hideAutoConnect();
+            qrArea.classList.remove('hidden');
+            status.textContent = '⌛ Aguardando QR...';
+            startSSEConnection();
+            return true;
+          }
+        }
+
+        // Não há sessão ativa - mostrar formulário de login
+        updateProgress(100, 'Faça login para continuar.');
+        setTimeout(hideAutoConnect, 800);
+        return false;
+      } catch (err) {
+        console.error('[AutoConnect] Erro:', err);
+        hideAutoConnect();
+        return false;
+      }
+    }
+
+    // Função para iniciar conexão SSE
+    function startSSEConnection() {
+      if (evtSource) return; // Já está conectado
+
+      evtSource = new EventSource('/login/sse');
+
+      let readyTimeout = setTimeout(() => {
+        if (evtSource) {
+          console.warn('[Login] Timeout: SSE não respondeu em 180s');
+          status.textContent = '⚠️ Timeout. O WhatsApp não respondeu em 3 minutos. Tente novamente.';
+          evtSource.close();
+          evtSource = null;
+        }
+      }, 180000); // 3 minutos
+
+      evtSource.onmessage = (event) => {
+        console.log('[SSE] Mensagem recebida:', event.data.substring(0, 100));
+        
+        if (event.data === 'ready') {
+          clearTimeout(readyTimeout);
+          hideAutoConnect();
+          qrArea.classList.remove('hidden');
+          status.textContent = '✅ Bot conectado com sucesso! Redirecionando...';
+          setTimeout(() => window.location.href = '/dashboard', 900);
+
+        } else if (event.data === 'authenticated') {
+          hideAutoConnect();
+          qrArea.classList.remove('hidden');
+          status.textContent = '🔐 Autenticado! Sincronizando mensagens do WhatsApp (pode levar até 3 minutos)...';
+          
+        } else if (event.data.startsWith('loading:')) {
+          hideAutoConnect();
+          qrArea.classList.remove('hidden');
+          const parts = event.data.split(':');
+          const percent = parts[1] || '0';
+          const message = parts.slice(2).join(':') || 'Carregando...';
+          status.textContent = `🔄 Sincronizando: ${percent}% - ${message}`;
+          
+        } else if (event.data === 'disconnected') {
+          hideAutoConnect();
+          qrArea.classList.remove('hidden');
+          status.textContent = '⚠️ Bot desconectado. Gere um novo QR.';
+          
+        } else if (event.data === 'aguardando') {
+          hideAutoConnect();
+          qrArea.classList.remove('hidden');
+          status.textContent = '⌛ Aguardando QR...';
+          
+        } else if (event.data.startsWith('data:image')) {
+          // QR Code recebido
+          hideAutoConnect();
+          qrArea.classList.remove('hidden');
+          qrImg.src = event.data;
+          status.textContent = '📲 Escaneie o QR Code no WhatsApp';
+        }
+      };
+
+      evtSource.onerror = (err) => {
+        clearTimeout(readyTimeout);
+        console.error('[SSE] Erro:', err);
+        status.textContent = '⚠️ Erro na conexão com o servidor de eventos.';
+        if (evtSource) {
+          evtSource.close();
+          evtSource = null;
+        }
+      };
+    }
+
+    // Executar ao carregar a página
+    window.addEventListener('DOMContentLoaded', () => {
+      checkExistingSession();
+    });
+
+    cancelBtn.addEventListener('click', () => {
+      if (evtSource) {
+        evtSource.close();
+        evtSource = null;
+      }
+      qrArea.classList.add('hidden');
+      status.textContent = '';
+      qrImg.src = '';
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      msg.textContent = '';
+      status.textContent = '';
+      qrImg.src = '';
+      qrArea.classList.add('hidden');
+
+      const email = document.getElementById('email').value.trim();
+      const senha = document.getElementById('senha').value;
+
+      if (!email || !senha) {
+        msg.textContent = 'Preencha email e senha.';
+        return;
+      }
+
+      setLoading(true);
+
+      try {
+        const res = await fetch('/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ email, senha })
+        });
+
+        const data = await res.json().catch(()=>({}));
+        if (!res.ok || !data.ok) {
+          msg.textContent = data.error || data.mensagem || 'Email ou senha inválidos.';
+          setLoading(false);
+          return;
+        }
+
+        // Login bem-sucedido - iniciar SSE e mostrar área do QR
+        qrArea.classList.remove('hidden');
+        status.textContent = '⌛ Aguardando QR...';
+        startSSEConnection();
+
+      } catch (err) {
+        console.error('Erro no fetch /login:', err);
+        msg.textContent = 'Erro de conexão. Tente novamente.';
+      } finally {
+        setLoading(false);
+      }
+    });
+  </script>
+
+  <script src="/scripts/app-functions.js"></script>                  <!-- suas funções globais -->
+  <script src="/scripts/convert-onclick-runtime.js"></script>       <!-- converte onclick -> data-action -->
+  <script src="/scripts/global-onclick-handler.js"></script>        <!-- delegador que lê data-action -->
+
+</body>
+</html>

@@ -4,6 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>Painel Leads — Local</title>
+  
   <!-- Tailwind CDN (rápido para protótipo local) -->
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
@@ -39,7 +40,7 @@
         </ul>
         <!-- BOTÃO VOLTAR AO MENU -->
 <div class="text-center my-4">
-  <a href="/dashboard.html" 
+ <a href="/dashboard"  
      class="btn btn-lg btn-gradient px-5 py-3 fw-bold shadow">
     ⬅️ Voltar ao Menu
   </a>
@@ -257,5 +258,9 @@
     })();
 
   </script>
+<script src="/scripts/app-functions.js"></script>                  <!-- suas funções globais -->
+<script src="/scripts/convert-onclick-runtime.js"></script>       <!-- converte onclick -> data-action -->
+<script src="/scripts/global-onclick-handler.js"></script>        <!-- delegador que lê data-action -->
+
 </body>
 </html>
